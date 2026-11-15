@@ -46,7 +46,8 @@ d.portada(
     "Diamante Boxing Club · Coaches y clientes",
     "Qué hace cada elemento de la app y hasta dónde llega cada rol",
     ["1. Cómo está organizada", "2. Portada pública (sin cuenta)", "3. Entrar y tu cuenta", "4. Coach (Doy clases)",
-     "5. Cliente (Entreno)", "6. Los tests y tu calificación", "7. Procesos del mes", "8. Quién ve qué"],
+     "5. Cliente (Entreno)", "6. Los tests y tu calificación", "7. Instructivo de cada test", "8. Niveles y destacados",
+     "9. Procesos del mes", "10. Quién ve qué"],
     f"Versión de la app: {VERSION}. Lo que no aparece en tu menú no es parte de tu rol.",
     logo=LOGO,
 )
@@ -254,9 +255,124 @@ d.tabla([
 d.nota("Se mide el avance de cada quien: un principiante que sube 2 puntos tiene tanto mérito como un avanzado cerca del 10. "
        "Si alguien regresa tras 3 meses o más, o de una lesión, la administración reinicia su punto de partida.")
 
+# ---- Instructivo de cada test ------------------------------------------------------------------------
+d.salto()
+d.h1("7. Instructivo de cada test")
+d.p("Las pruebas se hacen en este orden, el mismo día, con la app abierta en la pantalla de evaluación (cronómetro y "
+    "contador en pantalla). Para que el mes siguiente se compare igual: mismo equipo, misma báscula, mismo calentamiento.")
+d.tabla([
+    ["Antes de empezar", "Detalle"],
+    ["Check-in", "Preguntar por lesión o dolor, si durmió bien y si comió en las últimas 3 horas. Con lesión o dolor <b>no se evalúa</b>: queda no apto y se reprograma."],
+    ["Pesaje", "En la misma báscula, con ropa de entrenamiento y sin guantes. La estatura solo si cambió."],
+    ["Calentamiento", "10 minutos, siempre igual: movilidad, cuerda o sombra suave y unos rectos al costal sin llegar a cansarse."],
+    ["Intento nulo", "Si un intento no vale (resbalón, mala ejecución), se deja <b>vacío</b> en la app: no se pone cero."],
+], A)
+
+
+def test(numero, nombre, pilar, equipo, pasos, valido, registra):
+    d.h3(f"{numero} · {nombre} <font color='#777777' size='8'>({pilar} · equipo: {equipo})</font>")
+    d.pasos(pasos)
+    d.tabla([["Cuenta como válido", "Se registra en la app"], [valido, registra]], [3.0, 3.0])
+
+
+test("7.1", "Sprint en costal 6 s", "Velocidad", "costal", [
+    "En guardia frente al costal, a distancia de golpeo.",
+    "A la señal, rectos alternados (jab–cross) lo más rápido posible durante <b>6 segundos</b>.",
+    "El evaluador cuenta <b>solo los cross</b>; la app lo multiplica por 2.",
+    "Descanso de 60 s y segundo intento. Cuenta el mejor.",
+], "Golpe recto que toca el costal con el puño cerrado; sin empujar.", "Cross contados de cada intento (2 intentos).")
+test("7.2", "Cuadrantes 15 s", "Velocidad (pies)", "cinta en el piso formando 4 cuadrantes", [
+    "Parado en el primer cuadrante, en guardia.",
+    "A la señal, pasar de cuadrante en cuadrante <b>en el orden marcado</b> durante <b>15 segundos</b>, sin perder la guardia.",
+    "El evaluador cuenta los toques limpios y aparte las pisadas sobre la línea.",
+    "Descanso y segundo intento. Cuenta el mejor.",
+], "Toque dentro del cuadrante correcto, sin pisar la cinta. Cada pisada de línea se resta.", "Toques limpios y pisadas de cada intento (2 intentos).")
+test("7.3", "Salto horizontal", "Fuerza (piernas)", "cinta métrica en el piso", [
+    "Pies juntos detrás de la línea de salida, desde parado (sin carrera ni paso previo).",
+    "Impulso con brazos y salto hacia adelante, cayendo con ambos pies.",
+    "Se mide de la línea al <b>talón más atrasado</b>.",
+    "3 intentos con descanso breve. Cuenta el mejor.",
+], "Cae y se mantiene sin apoyar las manos ni dar un paso atrás.", "Distancia en cm de cada intento (3 intentos; nulo = vacío).")
+test("7.4", "Flexiones con despegue 30 s", "Fuerza (tren superior)", "ninguno", [
+    "Posición de plancha, manos a la anchura de hombros, cuerpo recto.",
+    "Bajar hasta que el pecho llegue a la altura del puño y empujar con fuerza para <b>despegar las manos</b> del piso.",
+    "Repetir sin parar durante <b>30 segundos</b>; el evaluador cuenta solo las válidas.",
+], "Pecho a la altura del puño, despegue de ambas manos y cuerpo recto (sin arquear la cadera).", "Repeticiones válidas (1 intento).")
+test("7.5", "Escenario A · Presión (2 min)", "Estrategia", "careta y guantes de 16 oz, compañero", [
+    "El compañero avanza caminando hacia adelante <b>sin golpear</b>, cerrando espacio contra las cuerdas.",
+    "El evaluado trabaja 2 minutos: salir de cuerdas, moverse en ángulo, fintar antes de atacar.",
+    "El evaluador califica cada conducta al terminar: <b>0</b> no lo hizo, <b>1</b> a veces, <b>2</b> consistente.",
+], "Conductas: salida de cuerdas, eje de retirada, anticipación, fintas previas y ángulos de salida.", "Calificación 0–2 de cada conducta y nombre del compañero.")
+test("7.6", "Escenario B · Jab (2 min)", "Estrategia", "careta y guantes de 16 oz, compañero", [
+    "El compañero lanza un jab cada 2–3 segundos a intensidad controlada.",
+    "El evaluado trabaja 2 minutos: mentón abajo, neutralizar el jab, contragolpear y volver a guardia.",
+    "Se califica igual (0, 1 o 2), poniendo atención a los últimos 30 segundos, ya con cansancio.",
+], "Conductas: disciplina de mentón, neutralización del jab, contragolpe en un tiempo, retorno a guardia y consistencia en fatiga.",
+    "Calificación 0–2 de cada conducta y nombre del compañero.")
+d.nota("Si no hay compañero para los escenarios, la evaluación se cierra como parcial y estrategia se completa otro día del mismo mes.")
+test("7.7", "Drop-off → Retención (3 asaltos)", "Resistencia", "costal", [
+    "Tres asaltos de trabajo al costal con su descanso normal.",
+    "En el <b>asalto 1</b> se hace un sprint de golpes y el evaluador cuenta los golpes (G1).",
+    "En el <b>asalto 3</b> se repite el mismo sprint, de la misma duración, y se cuentan los golpes (G3).",
+    "La app calcula la retención: G3 ÷ G1 × 100. Mientras más cerca de 100%, mejor mantiene el ritmo.",
+], "Golpes que tocan el costal con técnica; el sprint dura lo mismo en ambos asaltos.", "Golpes del asalto 1 (G1) y del asalto 3 (G3).")
+test("7.8", "Recuperación cardíaca", "Resistencia", "pulsómetro", [
+    "Justo al terminar el asalto 3, anotar la frecuencia cardíaca (FC pico).",
+    "Quedarse de pie, quieto, durante <b>60 segundos</b> (cronómetro de la app).",
+    "Anotar la FC a los 60 s. La app calcula cuánto bajó: mientras más baja, mejor recuperación.",
+], "Lectura del pulsómetro en el momento exacto. Sin pulsómetro se deja vacío (no realizado).", "FC pico y FC a los 60 s (lpm).")
+d.h3("Al terminar")
+d.pasos([
+    "Revisar que todo quedó capturado y tocar <b>Cerrar y publicar</b>: la app calcula la calificación de cada pilar.",
+    "Si algún valor cambió más de 40% contra el mes anterior, la app avisa: confirmar que no hubo error de captura.",
+    "Si hubo un error, la evaluación se anula con motivo y se repite.",
+])
+
+# ---- Niveles y destacados -----------------------------------------------------------------------------
+d.salto()
+d.h1("8. Niveles y destacados")
+d.p("La calificación también ordena a cada boxeador por nivel. Los niveles altos, junto con lo que observa el coach, "
+    "sirven para reconocer a los <b>destacados</b> y proponerlos para sparrings de exigencia y combates.")
+d.tabla([
+    ["Nivel", "Calificación general", "Qué significa", "Siguiente paso"],
+    ["En formación", "Menos de 6", "Bases en desarrollo.", "Técnica y acondicionamiento; subir el pilar más bajo."],
+    ["Intermedio", "6 a 7.9", "Aprueba en los cuatro pilares o casi.", "Sparring técnico controlado."],
+    ["Avanzado", "8 a 8.9", "Nivel alto y parejo.", "Sparring de exigencia; candidato a seguimiento."],
+    ["Destacado / élite", "9 a 10", "Cerca o en la meta élite de su rama.", "Valorar para combate (ver criterios)."],
+], [1.2, 1.2, 1.8, 1.8])
+d.h2("Criterios para considerar a alguien destacado")
+d.tabla([
+    ["Criterio", "Qué se pide"],
+    ["Calificación", "Promedio general de <b>8.5 o más</b> en <b>dos evaluaciones mensuales seguidas</b>."],
+    ["Sin pilar débil", "Ningún pilar abajo de <b>7</b>."],
+    ["Estrategia", "<b>8 o más</b>: sabe salir de presión y responder al jab con cansancio."],
+    ["Tendencia", "Su historial va hacia arriba o se mantiene alto (Tu mejora / Resultados)."],
+    ["Constancia", "Membresía al corriente y asistencia regular a sus turnos."],
+], A)
+d.h2("Observaciones del coach")
+d.p("La calificación no basta: el coach anota lo que los números no miden y lo comenta con la administración.")
+d.tabla([
+    ["Aspecto", "Qué observar"],
+    ["Disciplina", "Llega a tiempo, sigue la rutina, cuida su peso."],
+    ["Actitud en sparring", "Control, respeto al compañero, aplica lo que se le corrige."],
+    ["Peso y división", "Peso estable dentro de su división; da el peso sin cortes extremos."],
+    ["Salud", "Sin lesiones abiertas; contacto de emergencia y notas médicas al día en Mi cuenta."],
+    ["Interés", "Quiere competir; si es menor de edad, con autorización de su tutor."],
+], A)
+d.h2("Camino a un combate")
+d.pasos([
+    "El coach identifica al candidato en <b>Resultados</b> con los criterios de arriba y suma sus observaciones.",
+    "Lo propone a la administración, que revisa su historial de evaluaciones, peso y división.",
+    "Sparrings de exigencia con compañeros de su división para confirmar el nivel.",
+    "Requisitos antes de pelear: revisión médica vigente, responsiva firmada y, si aplica, autorización del tutor.",
+    "Se busca el combate en su división. El resultado se publica en Novedades (pelea o felicitación).",
+])
+d.nota("Estos criterios son la referencia del gimnasio; la decisión final es del coach y la administración. La app todavía no marca "
+       "destacados por sí sola: se revisan con Resultados y el historial de cada boxeador.")
+
 # ---- Procesos ----------------------------------------------------------------------------------------
 d.salto()
-d.h1("7. Procesos del mes")
+d.h1("9. Procesos del mes")
 d.h3("Alta de un cliente")
 d.pasos([
     "El coach manda su enlace (Hoy → Invitar a un cliente), o la persona llega por una clase de prueba.",
@@ -281,7 +397,7 @@ d.pasos([
     "Lo envía; la administración lo aprueba o pide cambios. El cliente ve la rutina del día en Hoy.",
 ])
 
-d.h1("8. Quién ve qué")
+d.h1("10. Quién ve qué")
 d.tabla([
     ["Información", "Cliente", "Coach", "Administración"],
     ["Sus días pagados y vencimiento", "Los suyos", "De sus clientes", "Todos"],
