@@ -54,9 +54,9 @@ d.portada(
 d.h1("1. Cómo está organizada")
 d.p("La app sigue la estructura del gimnasio, de arriba hacia abajo. Cada nivel ve lo suyo y lo de quienes dependen de él.")
 d.codigo(
-    "Administración   aprueba, cobra, asigna horarios, evalúa y publica\n"
-    "+-- Coach          da sus turnos, arma rutinas y su plan, reporta pagos\n"
-    "    +-- Cliente    ve sus días pagados, su rutina, su peso y su mejora"
+    "Administración        aprueba, cobra, asigna horarios, evalúa y publica\n"
+    "+-- Coach             da sus turnos, arma rutinas y su plan, reporta pagos\n"
+    "    +-- Cliente       ve sus días pagados, su rutina, su peso y su mejora"
 )
 d.tabla([
     ["Rol", "Menú", "Alcance"],
