@@ -184,6 +184,7 @@ export function TuMejora({ historial, children }: { historial: ResumenPilares[];
       <Tarjeta>
         {encabezado}
         <p className="mt-1 text-sm text-texto-suave">Después de tu primera evaluación verás aquí cuánto vas mejorando, mes a mes.</p>
+        {children}
       </Tarjeta>
     );
   }

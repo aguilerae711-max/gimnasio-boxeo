@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.19.1] - 2026-11-15 · Historial del cliente siempre visible
+
+### Corregido
+
+- La gráfica del historial en Mi progreso solo aparecía con dos evaluaciones o más; la mayoría de los clientes, con solo su evaluación inicial, no veían ningún historial.
+- Ahora «Tu historial mes a mes» se ve siempre: marca los próximos 6 meses desde su primera evaluación y se va llenando con cada evaluación mensual. Sin evaluaciones, muestra dónde aparecerá la primera.
+- La gráfica suma una línea blanca con el promedio de sus pilares, además de cada pilar.
+
 ## [0.19.0] - 2026-11-10 · Tu mejora y divisiones con nombre
 
 ### Agregado

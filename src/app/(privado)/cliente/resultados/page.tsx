@@ -18,17 +18,16 @@ export default async function MiProgreso() {
     <>
       <Titulo antetitulo={sesion.nombre.split(" ")[0]}>Mi progreso</Titulo>
       <TuMejora historial={historial}>
-        {historial.length > 1 && (
-          <div className="mt-4 border-t border-borde pt-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-texto-suave">Mes a mes</p>
-            <GraficaPilares historial={historial} pilares={PILARES} nombres={NOMBRE_PILAR} colores={COLOR_PILAR} />
-          </div>
-        )}
+        <div className="mt-4 border-t border-borde pt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-texto-suave">Tu historial mes a mes</p>
+          <GraficaPilares historial={historial} pilares={PILARES} nombres={NOMBRE_PILAR} colores={COLOR_PILAR} />
+          {historial.length < 2 && <p className="mt-1 text-xs text-texto-suave">Cada evaluación mensual suma un punto a tu gráfica.</p>}
+        </div>
       </TuMejora>
       <PanelPeso {...peso} paraCliente />
       <ResultadosPorPilar historial={historial} titulo="Tu última evaluación" conTabla={false} />
       {historial.length > 1 && (
-        <Desplegable titulo="Historial mes a mes" cuenta={historial.length}>
+        <Desplegable titulo="Tabla mes a mes" cuenta={historial.length}>
           <TablaHistorial historial={historial} />
         </Desplegable>
       )}
