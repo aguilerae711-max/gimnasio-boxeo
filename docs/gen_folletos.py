@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pdf_comun import Documento  # noqa: E402
 
 SALIDA = sys.argv[1] if len(sys.argv) > 1 else "docs"
-VERSION = "v0.19.0"
+VERSION = "v0.19.1"
 FECHA = "noviembre de 2026"
 LOGO = os.path.join(os.path.dirname(__file__), "..", "public", "marca", "diamante-boxing-club.png")
 A = [1.55, 4.45]  # anchos: elemento | qué hace
@@ -45,8 +45,8 @@ d.portada(
     "Guía de la app",
     "Diamante Boxing Club · Coaches y clientes",
     "Qué hace cada elemento de la app y hasta dónde llega cada rol",
-    ["1. Cómo está organizada", "2. Entrar y tu cuenta", "3. Coach (Doy clases)", "4. Cliente (Entreno)",
-     "5. Procesos del mes", "6. Quién ve qué"],
+    ["1. Cómo está organizada", "2. Portada pública (sin cuenta)", "3. Entrar y tu cuenta", "4. Coach (Doy clases)",
+     "5. Cliente (Entreno)", "6. Los tests y tu calificación", "7. Procesos del mes", "8. Quién ve qué"],
     f"Versión de la app: {VERSION}. Lo que no aparece en tu menú no es parte de tu rol.",
     logo=LOGO,
 )
@@ -66,7 +66,29 @@ d.tabla([
      "Solo <b>sus</b> datos: días pagados, coach y horario, rutina del día, peso, división y calificaciones."],
 ], [0.9, 2.7, 2.4])
 
-d.h1("2. Entrar y tu cuenta")
+d.h1("2. Portada pública (sin cuenta)")
+d.p("Es la primera pantalla al abrir la dirección de la app. La ve cualquier persona, sin entrar. No muestra datos de clientes.")
+pantalla(d, "2.1", "Portada", "dirección principal de la app", [
+    ["Marca", "Logotipo, nombre, eslogan y frase del gimnasio."],
+    ["Entrar", "Para quien ya tiene cuenta (cliente, coach o administración)."],
+    ["Registrarme como cliente", "Lleva al registro: elige a su coach («¿Quién es tu coach?») y llena sus datos. "
+     "Si llegó con el enlace de un coach, ese coach ya viene elegido."],
+    ["Quiero ser coach", "Formulario con experiencia y disponibilidad. Llega a la administración, que lo contacta por WhatsApp."],
+    ["Clase de prueba gratis", "Desplegable «¿Nunca has entrenado aquí?»: nombre, WhatsApp, horario que prefiere y comentario "
+     "opcional. La administración le escribe por WhatsApp para agendarla."],
+    ["Novedades", "Solo las publicaciones marcadas como públicas (eventos, felicitaciones, avisos), sin datos personales."],
+])
+d.h3("Registro de un cliente")
+d.tabla([
+    ["Paso", "Detalle"],
+    ["Datos", "Nombre, correo, teléfono, rama (femenil o varonil) y contraseña de al menos 10 caracteres. Peso y estatura son "
+     "opcionales y pueden ser aproximados."],
+    ["Aceptar", "Reglamento y responsiva."],
+    ["Resultado", "Queda <b>por aprobar</b>. Cuando la administración recibe la responsiva firmada y lo aprueba, ve su pantalla completa."],
+], A)
+d.nota("Para invitar: el coach comparte su enlace desde Hoy → Invitar a un cliente; quien venga a una clase de prueba también puede registrarse después.")
+
+d.h1("3. Entrar y tu cuenta")
 comun(d)
 d.h3("Mi cuenta")
 d.tabla([
@@ -79,11 +101,11 @@ d.tabla([
 
 # ---- Coach -------------------------------------------------------------------------------------------
 d.salto()
-d.h1("3. Coach · Doy clases")
+d.h1("4. Coach · Doy clases")
 d.recuadro("Alcance del coach", "Ve sus turnos y la rutina de cada uno, la lista de <b>sus</b> clientes con sus días pagados, "
            "contacto de emergencia y resultados. Arma rutinas y su plan del mes, reporta pagos y ve su comisión. "
            "<b>No puede</b>: aprobar clientes, confirmar pagos, cambiar horarios, evaluar ni ver a clientes de otros coaches.")
-pantalla(d, "3.1", "Hoy", "Doy clases → Hoy", [
+pantalla(d, "4.1", "Hoy", "Doy clases → Hoy", [
     ["Turno de hoy", "Tu turno del día con su rutina y los clientes asignados."],
     ["Por vencer", "Clientes cuya membresía vence en los próximos <b>7 días</b>, con botón de <b>WhatsApp</b> y mensaje listo para avisarles."],
     ["Mis clientes", "Tus clientes con sus días pagados. <b>Emergencia y salud</b> abre su contacto de emergencia y notas médicas."],
@@ -91,7 +113,7 @@ pantalla(d, "3.1", "Hoy", "Doy clases → Hoy", [
     ["Invitar a un cliente", "Tu enlace de registro: tócalo para mandarlo por WhatsApp o copiarlo. Quien se registra con él "
      "queda como tu cliente, «por aprobar» hasta que la administración lo apruebe."],
 ])
-pantalla(d, "3.2", "Rutinas", "Entrenamiento → Rutinas", [
+pantalla(d, "4.2", "Rutinas", "Entrenamiento → Rutinas", [
     ["Nueva rutina", "Lo que harás en un turno de 2 horas, por <b>bloques de pilar</b>: calentamiento, fuerza, velocidad, "
      "resistencia, estrategia y enfriamiento."],
     ["Duración del bloque", "<b>Por tiempo</b> (minutos) o <b>por rounds</b> (1 round = 3 min de trabajo + 1 de descanso = 4 min). "
@@ -100,42 +122,42 @@ pantalla(d, "3.2", "Rutinas", "Entrenamiento → Rutinas", [
     ["Nota para clientes", "Texto corto que el cliente ve junto a la rutina del día."],
     ["Barra de minutos", "Cuánto llevas; la rutina no puede pasar de 120 minutos."],
 ])
-pantalla(d, "3.3", "Mi plan", "Entrenamiento → Mi plan", [
+pantalla(d, "4.3", "Mi plan", "Entrenamiento → Mi plan", [
     ["¿Qué harás en cada turno?", "Eliges una rutina para cada uno de tus turnos del mes."],
     ["Guardar borrador / Enviar", "Guardas mientras armas; al terminar lo envías a la administración para aprobación."],
     ["Cambios pedidos", "Si la administración pide cambios, ves su comentario; corriges y reenvías. Mientras, sigue vigente tu plan aprobado anterior."],
     ["Sí, mantenerlo", "Desde el día 25, si tu plan es fijo, un toque lo deja aprobado para el mes siguiente."],
     ["Historial", "Tus planes anteriores y su estado."],
 ])
-pantalla(d, "3.4", "Biblioteca", "Entrenamiento → Biblioteca", [
+pantalla(d, "4.4", "Biblioteca", "Entrenamiento → Biblioteca", [
     ["Golpes", "Cada golpe con su número oficial, sus otros nombres y una ilustración de su trayectoria."],
     ["Ejercicios", "Ejercicios por pilar con su ejecución y errores comunes."],
     ["Proponer ejercicio", "Si usas uno que no está, lo propones con nombre y descripción: lo usas de inmediato y la "
      "administración lo formaliza. Si la app avisa que se parece a otro, revisa antes de marcar «Es distinto»."],
 ])
-pantalla(d, "3.5", "Resultados", "Entrenamiento → Resultados", [
+pantalla(d, "4.5", "Resultados", "Entrenamiento → Resultados", [
     ["Mis clientes", "Última evaluación de cada cliente por pilar (1 al 10) y su división."],
     ["Tu resultado del mes", "Promedio por pilar de tus clientes evaluados y cobertura (cuántos de tus activos se evaluaron). "
      "Cuenta el <b>avance</b> de cada cliente, no su nivel."],
 ])
-pantalla(d, "3.6", "Mis pagos", "Doy clases → Mis pagos", [
+pantalla(d, "4.6", "Mis pagos", "Doy clases → Mis pagos", [
     ["Reportar pago", "Eliges cliente y plan (el monto se llena solo y se puede corregir), indicas si te pagó a ti o en la "
      "administración y tomas foto del comprobante. Queda <b>por confirmar</b>."],
     ["Pagos recientes", "Tus reportes y su estado: por confirmar, confirmado o rechazado (con motivo)."],
     ["Resumen del mes", "Una línea con tu comisión según tus clientes con pago confirmado."],
 ], nota="La comisión se suma cuando la administración confirma el pago. Si cobraste dinero tú, se cuadra a fin de mes.")
-pantalla(d, "3.7", "Novedades", "Doy clases → Novedades", [
+pantalla(d, "4.7", "Novedades", "Doy clases → Novedades", [
     ["Publicaciones", "Avisos, eventos, sparrings y felicitaciones del gimnasio. El número junto a Novedades son las nuevas."],
     ["Inscribirme", "En eventos con cupo, mientras haya lugares. Se puede cancelar antes de que empiece."],
 ])
 
 # ---- Cliente -----------------------------------------------------------------------------------------
 d.salto()
-d.h1("4. Cliente · Entreno")
+d.h1("5. Cliente · Entreno")
 d.recuadro("Alcance del cliente", "Ve solo lo suyo: días pagados, su coach y horario, la rutina del día, su peso y división, "
            "su calificación por pilar y su mejora. Decide qué días va a entrenar. <b>No ve</b> datos de otros clientes, "
            "los tests individuales ni comentarios internos.")
-pantalla(d, "4.1", "Hoy", "Entreno → Hoy", [
+pantalla(d, "5.1", "Hoy", "Entreno → Hoy", [
     ["Aviso de vencimiento", "Aparece cuando a su membresía le quedan 1–2 días o ya venció."],
     ["Tu membresía", "Anillo con los días que le quedan pagados, estado (al corriente, por vencer, vencida) y fecha de vencimiento."],
     ["Coach y horario", "Su coach y su franja horaria."],
@@ -145,27 +167,96 @@ pantalla(d, "4.1", "Hoy", "Entreno → Hoy", [
     ["Calendario", "Los días pagados del mes y el día que vence."],
     ["Tus pilares", "Calificación promedio (1 al 10) y cuánto ha subido desde su inicio. Botón <b>Ver mi mejora</b>."],
 ])
-pantalla(d, "4.2", "Mi progreso", "Entreno → Mi progreso", [
+pantalla(d, "5.2", "Mi progreso", "Entreno → Mi progreso", [
     ["Tu mejora", "Primera evaluación contra la última: promedio y cada pilar (ej. Fuerza 6.0 → 8.8 ▲ 2.8), con la gráfica mes a mes."],
     ["Peso y división", "Peso, división, cambio desde su inicio, gráfica y todos los pesajes. El peso <b>no</b> cuenta en la calificación."],
     ["Tu última evaluación", "Radar de los 4 pilares: dorado = élite (10), punteado = su inicio."],
     ["Historial mes a mes", "Tabla de calificaciones por mes, con peso y división."],
 ])
-pantalla(d, "4.3", "Novedades", "Entreno → Novedades", [
+pantalla(d, "5.3", "Novedades", "Entreno → Novedades", [
     ["Publicaciones", "Igual que el coach: avisos, eventos, sparrings, felicitaciones (las suyas, destacadas en verde) e inscripción a eventos."],
 ])
-d.h2("Cómo se califica")
+
+# ---- Tests -------------------------------------------------------------------------------------------
+d.salto()
+d.h1("6. Los tests y tu calificación")
+d.p("La evaluación mide cuatro pilares del boxeo con pruebas cortas y siempre iguales, para que cada mes se compare contra "
+    "el mismo estándar. El resultado no es un examen para aprobar o reprobar: es un <b>mapa de dónde estás</b> y de qué "
+    "conviene entrenar para mejorar.")
 d.tabla([
     ["Concepto", "Regla"],
-    ["Pilares", "Fuerza, velocidad, resistencia y estrategia."],
-    ["Escala", "Del 1 al 10: <b>6 aprueba</b>, 10 es nivel élite para su rama."],
-    ["Cuándo", "Evaluación inicial al empezar y una al mes."],
-    ["División", "Una de las 17 divisiones profesionales (Paja a Pesado) según su último pesaje y su rama. Se mantiene hasta el siguiente pesaje."],
+    ["Cuándo", "Una evaluación <b>inicial</b> al empezar (tu punto de partida) y una <b>mensual</b>. La aplica la administración."],
+    ["Antes de empezar", "Check-in: si hay lesión o dolor no se evalúa ese día y se reprograma. Se pesa en la misma báscula "
+     "(peso y división del mes)."],
+    ["Escala", "Del 1 al 10, como en la escuela: <b>6 aprueba</b>, 8.5 es nivel avanzado y <b>10 es nivel élite</b> para tu rama."],
+    ["Rama", "Las referencias son distintas para femenil y varonil."],
 ], A)
+
+d.h2("Las pruebas de cada pilar")
+d.tabla([
+    ["Pilar", "Prueba", "Qué se hace", "Qué se mide", "Peso"],
+    ["Fuerza", "Salto horizontal", "Salto con pies juntos desde parado. 3 intentos.", "Mejor distancia (cm)", "50%"],
+    ["", "Flexiones con despegue 30 s", "Flexiones despegando las manos; solo cuentan las válidas.", "Repeticiones válidas", "50%"],
+    ["Velocidad", "Sprint en costal 6 s", "Rectos alternados lo más rápido posible. 2 intentos.", "Golpes (cross × 2)", "60%"],
+    ["", "Cuadrantes 15 s", "Tocar 4 cuadrantes marcados en el piso, en orden. 2 intentos.", "Toques limpios − pisadas", "40%"],
+    ["Resistencia", "Drop-off (3 asaltos)", "Sprint de golpes en el asalto 1 y en el 3.", "Retención: G3 ÷ G1 × 100 (%)", "60%"],
+    ["", "Recuperación cardíaca", "Pulso al terminar el asalto 3 y a los 60 s (con pulsómetro).", "Cuánto baja el pulso (lpm)", "40%"],
+    ["Estrategia", "Escenario A · Presión (2 min)", "El compañero avanza sin golpear: salir de cuerdas, ángulos, fintas.",
+     "Conductas: 0 no, 1 a veces, 2 consistente", "Táctica 50%"],
+    ["", "Escenario B · Jab (2 min)", "El compañero lanza un jab cada 2–3 s: mentón, contragolpe, retorno a guardia.",
+     "Conductas: 0, 1 o 2", "Adaptab. 50%"],
+], [0.85, 1.35, 1.95, 1.25, 0.6])
+d.nota("Estrategia se hace con careta y guantes de 16 oz. Si no hay pulsómetro, la recuperación cardíaca se omite y el pilar se calcula con el drop-off.")
+
+d.h2("De tu resultado a tu calificación")
+d.pasos([
+    "Cada resultado se compara con <b>referencias de tu rama</b>: un valor que vale 5, uno que vale 7, uno que vale 8.5 y la "
+    "<b>meta élite</b> que vale 10. Entre ellos la calificación sube en línea recta; arriba de la élite es 10.",
+    "Cada <b>pilar</b> es el promedio de sus pruebas según su peso (por ejemplo, fuerza = 50% salto + 50% flexiones).",
+    "Tu <b>calificación general</b> es el promedio de los cuatro pilares. Tu peso no cuenta en ella.",
+])
+d.h3("Ejemplo (rama femenil)")
+d.tabla([
+    ["Prueba", "Resultado", "Referencias (5 · 7 · 8.5 · 10)", "Calificación"],
+    ["Salto horizontal", "185 cm", "150 · 170 · 190 · 210 cm", "8.1"],
+    ["Flexiones con despegue", "18", "9 · 13 · 17 · 24", "8.7"],
+    ["<b>Fuerza</b> (50% + 50%)", "", "", "<b>8.4</b>"],
+], [1.7, 0.9, 2.3, 1.1])
+d.h3("Referencias de cada prueba")
+d.tabla([
+    ["Prueba", "Varonil (5 · 7 · 8.5 · élite)", "Femenil (5 · 7 · 8.5 · élite)"],
+    ["Salto horizontal (cm)", "190 · 210 · 230 · 260", "150 · 170 · 190 · 210"],
+    ["Flexiones con despegue 30 s", "16 · 21 · 25 · 32", "9 · 13 · 17 · 24"],
+    ["Sprint en costal 6 s (golpes)", "28 · 32 · 36 · 48", "24 · 28 · 32 · 42"],
+    ["Cuadrantes 15 s (toques)", "20 · 24 · 28 · 34", "19 · 23 · 27 · 32"],
+    ["Drop-off (% de retención)", "77 · 82 · 87 · 95", "77 · 82 · 87 · 95"],
+    ["Recuperación cardíaca (lpm)", "25 · 33 · 40 · 55", "25 · 33 · 40 · 55"],
+    ["Estrategia (rúbrica)", "Calificación directa de 0 a 10", "Calificación directa de 0 a 10"],
+], [2.2, 1.9, 1.9])
+d.nota("Las metas élite salen de normas publicadas cuando existen (salto, velocidad de golpeo, recuperación cardíaca); "
+       "las demás son referencias del gimnasio y se ajustarán con más datos.")
+
+d.h2("Cómo usarla para mejorar")
+d.tabla([
+    ["Quién", "Qué hacer con la calificación"],
+    ["Cliente", "En <b>Mi progreso → Tu mejora</b> ves cada pilar de tu inicio a hoy y tu historial mes a mes. El pilar más "
+     "bajo es tu prioridad: díselo a tu coach y pídele más trabajo en ese bloque. Compara siempre contra <b>ti mismo</b>, no contra otros."],
+    ["Coach", "En <b>Resultados</b> ves el pilar más bajo de cada cliente y el promedio de tu grupo. En <b>Rutinas</b>, dale más "
+     "minutos o rounds al bloque de ese pilar; en la siguiente evaluación mensual ves si funcionó."],
+], A)
+d.tabla([
+    ["Si el pilar bajo es…", "Se trabaja en el bloque de…", "Para subir en…"],
+    ["Fuerza", "Fuerza: potencia de piernas y empuje explosivo", "Salto horizontal, flexiones con despegue"],
+    ["Velocidad", "Velocidad: manos rápidas y pies", "Sprint en costal, cuadrantes"],
+    ["Resistencia", "Resistencia: asaltos a ritmo sostenido y recuperación", "Drop-off, recuperación cardíaca"],
+    ["Estrategia", "Estrategia: sparring dirigido con los escenarios", "Táctica y adaptabilidad"],
+], [1.4, 2.6, 2.0])
+d.nota("Se mide el avance de cada quien: un principiante que sube 2 puntos tiene tanto mérito como un avanzado cerca del 10. "
+       "Si alguien regresa tras 3 meses o más, o de una lesión, la administración reinicia su punto de partida.")
 
 # ---- Procesos ----------------------------------------------------------------------------------------
 d.salto()
-d.h1("5. Procesos del mes")
+d.h1("7. Procesos del mes")
 d.h3("Alta de un cliente")
 d.pasos([
     "El coach manda su enlace (Hoy → Invitar a un cliente), o la persona llega por una clase de prueba.",
@@ -190,7 +281,7 @@ d.pasos([
     "Lo envía; la administración lo aprueba o pide cambios. El cliente ve la rutina del día en Hoy.",
 ])
 
-d.h1("6. Quién ve qué")
+d.h1("8. Quién ve qué")
 d.tabla([
     ["Información", "Cliente", "Coach", "Administración"],
     ["Sus días pagados y vencimiento", "Los suyos", "De sus clientes", "Todos"],
