@@ -2,6 +2,7 @@ import type postgres from "postgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import type { Bateria, RepositorioEvaluaciones, SesionGuardada } from "../application/Evaluaciones";
 import type { DivisionPeso, Sexo } from "../domain/Composicion";
+import { destacado, type EvaluacionCerrada } from "../domain/Destacados";
 import type { Captura, Chequeo, CodigoPilar, CriterioRubrica, DefinicionTest, Formula } from "../domain/Indices";
 import type { EstadoSesion, ResultadoSesion } from "../domain/Sesion";
 
@@ -348,6 +349,41 @@ export class ConsultasEvaluacion {
         WHERE pp.sesion_id = ${sesionId}`;
       return { ...s, pesoKg: s.pesoKg === null ? null : Number(s.pesoKg), tests, criterios, puntajes, pilares };
     });
+  }
+
+  /**
+   * Destacados del gimnasio (solo administración): clientes activos cuyas dos últimas evaluaciones cerradas cumplen
+   * el criterio de destacado. Del promedio más alto al más bajo.
+   */
+  async destacados(gimnasioId: string) {
+    const filas = await enGimnasio(this.sql, gimnasioId, (tx) => tx<
+      { clienteId: string; nombre: string; coach: string; sesionId: string; periodo: string; division: string | null; pilar: string | null; calificacion: number | null }[]
+    >`
+      SELECT cl.id AS "clienteId", u.nombre, c.apodo AS coach, s.id AS "sesionId", s.periodo, s.division,
+             cp.pilar, cp.calificacion::float8 AS calificacion
+      FROM cliente cl JOIN usuario u ON u.id = cl.usuario_id JOIN coach c ON c.id = cl.coach_id
+      JOIN LATERAL (
+        SELECT id, periodo, division FROM sesion_evaluacion
+        WHERE cliente_id = cl.id AND estado IN ${tx(CERRADAS)}
+        ORDER BY periodo DESC, iniciada_en DESC LIMIT 2) s ON true
+      LEFT JOIN calificacion_pilar cp ON cp.sesion_id = s.id
+      WHERE cl.gimnasio_id = ${gimnasioId} AND cl.estado = 'activo'`);
+    type Sesion = EvaluacionCerrada & { division: string | null };
+    const porCliente = new Map<string, { nombre: string; coach: string; sesiones: Map<string, Sesion> }>();
+    for (const f of filas) {
+      const c = porCliente.get(f.clienteId) ?? { nombre: f.nombre, coach: f.coach, sesiones: new Map<string, Sesion>() };
+      const s = c.sesiones.get(f.sesionId) ?? { periodo: f.periodo, division: f.division, pilares: {} };
+      if (f.pilar) s.pilares[f.pilar] = f.calificacion;
+      c.sesiones.set(f.sesionId, s);
+      porCliente.set(f.clienteId, c);
+    }
+    return [...porCliente.entries()]
+      .flatMap(([clienteId, c]) => {
+        const sesiones = [...c.sesiones.values()].sort((a, b) => a.periodo.localeCompare(b.periodo));
+        const d = destacado(sesiones);
+        return d ? [{ clienteId, nombre: c.nombre, coach: c.coach, division: sesiones.at(-1)!.division, ...d }] : [];
+      })
+      .sort((a, b) => b.promedio - a.promedio || a.nombre.localeCompare(b.nombre));
   }
 
   /** Historial de pilares de un cliente (solo evaluaciones cerradas), del más viejo al más nuevo. */

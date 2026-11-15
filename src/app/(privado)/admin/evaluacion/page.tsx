@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CRITERIO_DESTACADO } from "@/modules/evaluacion/domain/Destacados";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeEvaluacion } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
@@ -19,11 +20,14 @@ export default async function Evaluaciones() {
   const sesion = await requerirSesion("evaluacion.realizar");
   const casos = casosDeEvaluacion(sesion.permisos, sesion.zonaHoraria);
   const periodo = Fecha.hoyEn(sesion.zonaHoraria, new Date()).mes;
-  const [clientes, coaches, metas, tienePin] = await Promise.all([
+  // Destacados: solo quien ve los resultados de todos (administración).
+  const veTodos = sesion.permisos.includes("evaluacion.ver_todos");
+  const [clientes, coaches, metas, tienePin, destacados] = await Promise.all([
     casos.consultas.delMes(sesion.gimnasioId, periodo),
     casos.consultas.resultadoCoaches(sesion.gimnasioId, periodo),
     casos.consultas.metas(sesion.gimnasioId),
     casos.consultas.tienePin(sesion.usuarioId),
+    veTodos ? casos.consultas.destacados(sesion.gimnasioId) : Promise.resolve(null),
   ]);
   const evaluados = clientes.filter((c) => c.estado === "completa").length;
 
@@ -131,6 +135,41 @@ export default async function Evaluaciones() {
           </table>
         </div>
       </Tarjeta>
+
+      {destacados && (
+        <Desplegable titulo="Destacados" cuenta={destacados.length} nota="Solo administración">
+          <p className="text-xs text-texto-suave">
+            Promedio de {CRITERIO_DESTACADO.promedioMinimo} o más en sus dos últimas evaluaciones (meses seguidos), ningún pilar abajo de{" "}
+            {CRITERIO_DESTACADO.pilarMinimo} y estrategia de {CRITERIO_DESTACADO.estrategiaMinima} o más. Para considerarlos en sparrings de exigencia y
+            combates; antes, platícalo con su coach. No se muestra a coaches ni a clientes.
+          </p>
+          {destacados.length === 0 ? (
+            <p className="mt-2 text-sm text-texto-suave">Nadie cumple todavía los criterios.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-borde">
+              {destacados.map((d) => (
+                <li key={d.clienteId} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <Link href={`/admin/clientes/${d.clienteId}`} className="font-semibold text-texto no-underline">
+                      {d.nombre}
+                    </Link>
+                    <p className="text-xs text-texto-suave">
+                      Coach {d.coach}
+                      {d.division ? ` · ${d.division}` : ""} · {PILARES.map((p) => `${NOMBRE_PILAR[p].slice(0, 3)} ${calificacion(d.pilares[p])}`).join(" · ")}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="cifras font-titulos text-2xl font-extrabold leading-none" style={{ color: colorCalificacion(d.promedio) }}>
+                      {calificacion(d.promedio)}
+                    </p>
+                    <p className="text-[11px] text-texto-suave">antes {calificacion(d.promedioAnterior)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Desplegable>
+      )}
 
       <Desplegable titulo="Calificación y meta élite" nota="Solo administración">
         <p className="text-xs text-texto-suave">

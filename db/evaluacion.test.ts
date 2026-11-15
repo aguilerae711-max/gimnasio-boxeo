@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { destacado } from "@/modules/evaluacion/domain/Destacados";
 import { argon2id, IntentosPostgres } from "@/modules/acceso/infrastructure/AccesoPostgres";
 import { RegistrarCliente } from "@/modules/clientes/application/RegistroDeClientes";
 import { ClientesPostgres } from "@/modules/clientes/infrastructure/ClientesPostgres";
@@ -138,6 +139,16 @@ describe("evaluación por pilares en Postgres", () => {
     const mike = (await consultas.resultadoCoaches(GIMNASIO, "2026-12")).find((c) => c.coachId === coachMike)!;
     expect(mike).toMatchObject({ activos: 1, evaluados: 1, fuerza: 9.4, estrategia: 10 });
     expect((await consultas.ultimosDelCoach(GIMNASIO, coachMike))[0]).toMatchObject({ nombre: "Ana López", periodo: "2026-12", fuerza: 9.4 });
+  });
+
+  it("destacados: la consulta corre con RLS y solo devuelve a quien cumple el criterio en sus dos últimas", async () => {
+    const consultas = new ConsultasEvaluacion(sql);
+    const lista = await consultas.destacados(GIMNASIO);
+    const historial = await consultas.historialDeCliente(GIMNASIO, ana);
+    const ultimas = historial.slice(-2).map((h) => ({ periodo: h.periodo, pilares: h.pilares }));
+    // Ana aparece si y solo si la regla del dominio la marca con sus dos últimas evaluaciones.
+    expect(lista.some((d) => d.clienteId === ana)).toBe(destacado(ultimas) !== null);
+    for (const d of lista) expect(d.promedio).toBeGreaterThanOrEqual(8.5);
   });
 
   it("anular con motivo permite repetir la del mes; los datos crudos se conservan", async () => {

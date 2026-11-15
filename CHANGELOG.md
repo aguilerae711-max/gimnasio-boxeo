@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.20.0] - 2026-11-15 · Destacados (solo administración)
+
+### Agregado
+
+- En Entrenamiento → Evaluación, la administración ve **Destacados**: quienes tienen promedio de 8.5 o más en sus dos últimas evaluaciones (de meses seguidos), ningún pilar abajo de 7 y estrategia de 8 o más. Muestra su coach, división, pilares y el promedio del mes anterior, con enlace a su ficha. Sirve para considerarlos en sparrings de exigencia y combates.
+- Es información interna: no la ven coaches ni clientes.
+- Folletos de capacitación: el de coaches y clientes suma la portada pública, la explicación de los tests y el instructivo de cada uno; el de administración, los niveles y destacados.
+
 ## [0.19.1] - 2026-11-15 · Historial del cliente siempre visible
 
 ### Corregido

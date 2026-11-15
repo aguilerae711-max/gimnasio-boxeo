@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pdf_comun import Documento  # noqa: E402
 
 SALIDA = sys.argv[1] if len(sys.argv) > 1 else "docs"
-VERSION = "v0.19.1"
+VERSION = "v0.20.0"
 FECHA = "noviembre de 2026"
 LOGO = os.path.join(os.path.dirname(__file__), "..", "public", "marca", "diamante-boxing-club.png")
 A = [1.55, 4.45]  # anchos: elemento | qué hace
@@ -458,6 +458,8 @@ pantalla(d, "6.1", "Evaluación", "Entrenamiento → Evaluación", [
     ["Tests", "En orden, con cronómetro y contador. Intento nulo = vacío."],
     ["Estrategia", "Cada conducta 0, 1 o 2 y compañero de sparring. Sin compañero: se cierra parcial y se completa otro día del mes."],
     ["Cerrar y publicar", "Calcula la calificación 1–10; avisa si un valor cambió más de 40% contra el mes anterior. Para repetir: anular con motivo."],
+    ["Destacados", "Solo administración: quienes tienen promedio de 8.5 o más en sus dos últimas evaluaciones (meses seguidos), "
+     "ningún pilar abajo de 7 y estrategia de 8 o más. Ver sección 10."],
     ["Calificación y meta élite", "Tabla de referencia por test y rama: valores para 5, 7, 8.5 y 10 (élite), con su fuente o si es aproximado."],
 ])
 pantalla(d, "6.2", "Planes de trabajo", "Entrenamiento → Planes de trabajo", [
@@ -545,14 +547,14 @@ d.tabla([
 ], A)
 d.h2("Camino a un combate")
 d.pasos([
-    "Revisa en <b>Evaluación</b> y en la ficha de cada cliente quién cumple los criterios de arriba.",
+    "Abre <b>Entrenamiento → Evaluación → Destacados</b>: la app lista sola a quien cumple los criterios, con su coach, división y pilares.",
     "Platícalo en privado con su coach: sus observaciones y si el boxeador quiere competir.",
     "Sparrings de exigencia con compañeros de su división para confirmar el nivel.",
     "Requisitos antes de pelear: revisión médica vigente, responsiva firmada y, si aplica, autorización del tutor.",
     "Se busca el combate en su división. El resultado se publica en Novedades (pelea o felicitación).",
 ])
-d.nota("Estos criterios son una propuesta del gimnasio; la decisión final es de la administración con el coach. La app todavía no marca "
-       "destacados por sí sola: se revisan con Evaluación y el historial de cada boxeador.")
+d.nota("Estos criterios son una propuesta del gimnasio; la decisión final es de la administración con el coach. La lista de Destacados "
+       "solo la ve la administración: no aparece a coaches ni a clientes.")
 
 
 d.salto()
