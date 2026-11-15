@@ -46,8 +46,8 @@ d.portada(
     "Diamante Boxing Club · Coaches y clientes",
     "Qué hace cada elemento de la app y hasta dónde llega cada rol",
     ["1. Cómo está organizada", "2. Portada pública (sin cuenta)", "3. Entrar y tu cuenta", "4. Coach (Doy clases)",
-     "5. Cliente (Entreno)", "6. Los tests y tu calificación", "7. Instructivo de cada test", "8. Niveles y destacados",
-     "9. Procesos del mes", "10. Quién ve qué"],
+     "5. Cliente (Entreno)", "6. Los tests y tu calificación", "7. Instructivo de cada test", "8. Procesos del mes",
+     "9. Quién ve qué"],
     f"Versión de la app: {VERSION}. Lo que no aparece en tu menú no es parte de tu rol.",
     logo=LOGO,
 )
@@ -328,51 +328,9 @@ d.pasos([
     "Si hubo un error, la evaluación se anula con motivo y se repite.",
 ])
 
-# ---- Niveles y destacados -----------------------------------------------------------------------------
-d.salto()
-d.h1("8. Niveles y destacados")
-d.p("La calificación también ordena a cada boxeador por nivel. Los niveles altos, junto con lo que observa el coach, "
-    "sirven para reconocer a los <b>destacados</b> y proponerlos para sparrings de exigencia y combates.")
-d.tabla([
-    ["Nivel", "Calificación general", "Qué significa", "Siguiente paso"],
-    ["En formación", "Menos de 6", "Bases en desarrollo.", "Técnica y acondicionamiento; subir el pilar más bajo."],
-    ["Intermedio", "6 a 7.9", "Aprueba en los cuatro pilares o casi.", "Sparring técnico controlado."],
-    ["Avanzado", "8 a 8.9", "Nivel alto y parejo.", "Sparring de exigencia; candidato a seguimiento."],
-    ["Destacado / élite", "9 a 10", "Cerca o en la meta élite de su rama.", "Valorar para combate (ver criterios)."],
-], [1.2, 1.2, 1.8, 1.8])
-d.h2("Criterios para considerar a alguien destacado")
-d.tabla([
-    ["Criterio", "Qué se pide"],
-    ["Calificación", "Promedio general de <b>8.5 o más</b> en <b>dos evaluaciones mensuales seguidas</b>."],
-    ["Sin pilar débil", "Ningún pilar abajo de <b>7</b>."],
-    ["Estrategia", "<b>8 o más</b>: sabe salir de presión y responder al jab con cansancio."],
-    ["Tendencia", "Su historial va hacia arriba o se mantiene alto (Tu mejora / Resultados)."],
-    ["Constancia", "Membresía al corriente y asistencia regular a sus turnos."],
-], A)
-d.h2("Observaciones del coach")
-d.p("La calificación no basta: el coach anota lo que los números no miden y lo comenta con la administración.")
-d.tabla([
-    ["Aspecto", "Qué observar"],
-    ["Disciplina", "Llega a tiempo, sigue la rutina, cuida su peso."],
-    ["Actitud en sparring", "Control, respeto al compañero, aplica lo que se le corrige."],
-    ["Peso y división", "Peso estable dentro de su división; da el peso sin cortes extremos."],
-    ["Salud", "Sin lesiones abiertas; contacto de emergencia y notas médicas al día en Mi cuenta."],
-    ["Interés", "Quiere competir; si es menor de edad, con autorización de su tutor."],
-], A)
-d.h2("Camino a un combate")
-d.pasos([
-    "El coach identifica al candidato en <b>Resultados</b> con los criterios de arriba y suma sus observaciones.",
-    "Lo propone a la administración, que revisa su historial de evaluaciones, peso y división.",
-    "Sparrings de exigencia con compañeros de su división para confirmar el nivel.",
-    "Requisitos antes de pelear: revisión médica vigente, responsiva firmada y, si aplica, autorización del tutor.",
-    "Se busca el combate en su división. El resultado se publica en Novedades (pelea o felicitación).",
-])
-d.nota("Estos criterios son la referencia del gimnasio; la decisión final es del coach y la administración. La app todavía no marca "
-       "destacados por sí sola: se revisan con Resultados y el historial de cada boxeador.")
-
 # ---- Procesos ----------------------------------------------------------------------------------------
 d.salto()
-d.h1("9. Procesos del mes")
+d.h1("8. Procesos del mes")
 d.h3("Alta de un cliente")
 d.pasos([
     "El coach manda su enlace (Hoy → Invitar a un cliente), o la persona llega por una clase de prueba.",
@@ -397,7 +355,7 @@ d.pasos([
     "Lo envía; la administración lo aprueba o pide cambios. El cliente ve la rutina del día en Hoy.",
 ])
 
-d.h1("10. Quién ve qué")
+d.h1("9. Quién ve qué")
 d.tabla([
     ["Información", "Cliente", "Coach", "Administración"],
     ["Sus días pagados y vencimiento", "Los suyos", "De sus clientes", "Todos"],
@@ -420,7 +378,7 @@ d.portada(
     "Diamante Boxing Club · Guía de la app (uso interno)",
     "Qué hace cada elemento de la interfaz de administración y su alcance",
     ["1. Jerarquía y alcance", "2. Entrar y tu cuenta", "3. Administro: Hoy", "4. Personas", "5. Dinero",
-     "6. Entrenamiento", "7. Novedades", "8. Mi cuenta (administración)", "9. Responsabilidades del mes", "10. Nivel sistema"],
+     "6. Entrenamiento", "7. Novedades", "8. Mi cuenta (administración)", "9. Responsabilidades del mes", "10. Niveles y destacados", "11. Nivel sistema"],
     f"Versión de la app: {VERSION}. Uso interno: no se entrega a coaches ni clientes. Todo cambio que hace la administración queda en la auditoría.",
     logo=LOGO,
 )
@@ -553,7 +511,52 @@ d.tabla([
     ["Ver datos de salud", "Todos", "Sus clientes", "Los suyos"],
 ], [2.6, 1.2, 1.2, 1.0])
 
-d.h1("10. Nivel sistema (solo tu cuenta de superadministrador)")
+# ---- Niveles y destacados -----------------------------------------------------------------------------
+d.salto()
+d.h1("10. Niveles y destacados (solo administración)")
+d.p("La calificación también ordena a cada boxeador por nivel. Los niveles altos, junto con lo que observa el coach, "
+    "sirven para que la administración ubique a los <b>destacados</b> y los considere para sparrings de exigencia y combates. "
+    "<b>Es información interna</b>: no se comparte con clientes ni se publica como lista, para no generar comparaciones ni malos sentimientos.")
+d.tabla([
+    ["Nivel", "Calificación general", "Qué significa", "Siguiente paso"],
+    ["En formación", "Menos de 6", "Bases en desarrollo.", "Técnica y acondicionamiento; subir el pilar más bajo."],
+    ["Intermedio", "6 a 7.9", "Aprueba en los cuatro pilares o casi.", "Sparring técnico controlado."],
+    ["Avanzado", "8 a 8.9", "Nivel alto y parejo.", "Sparring de exigencia; candidato a seguimiento."],
+    ["Destacado / élite", "9 a 10", "Cerca o en la meta élite de su rama.", "Valorar para combate (ver criterios)."],
+], [1.2, 1.2, 1.8, 1.8])
+d.h2("Criterios para considerar a alguien destacado")
+d.tabla([
+    ["Criterio", "Qué se pide"],
+    ["Calificación", "Promedio general de <b>8.5 o más</b> en <b>dos evaluaciones mensuales seguidas</b>."],
+    ["Sin pilar débil", "Ningún pilar abajo de <b>7</b>."],
+    ["Estrategia", "<b>8 o más</b>: sabe salir de presión y responder al jab con cansancio."],
+    ["Tendencia", "Su historial va hacia arriba o se mantiene alto (Tu mejora / Resultados)."],
+    ["Constancia", "Membresía al corriente y asistencia regular a sus turnos."],
+], A)
+d.h2("Observaciones a pedir al coach")
+d.p("La calificación no basta: pregunta al coach por lo que los números no miden.")
+d.tabla([
+    ["Aspecto", "Qué observar"],
+    ["Disciplina", "Llega a tiempo, sigue la rutina, cuida su peso."],
+    ["Actitud en sparring", "Control, respeto al compañero, aplica lo que se le corrige."],
+    ["Peso y división", "Peso estable dentro de su división; da el peso sin cortes extremos."],
+    ["Salud", "Sin lesiones abiertas; contacto de emergencia y notas médicas al día en Mi cuenta."],
+    ["Interés", "Quiere competir; si es menor de edad, con autorización de su tutor."],
+], A)
+d.h2("Camino a un combate")
+d.pasos([
+    "Revisa en <b>Evaluación</b> y en la ficha de cada cliente quién cumple los criterios de arriba.",
+    "Platícalo en privado con su coach: sus observaciones y si el boxeador quiere competir.",
+    "Sparrings de exigencia con compañeros de su división para confirmar el nivel.",
+    "Requisitos antes de pelear: revisión médica vigente, responsiva firmada y, si aplica, autorización del tutor.",
+    "Se busca el combate en su división. El resultado se publica en Novedades (pelea o felicitación).",
+])
+d.nota("Estos criterios son una propuesta del gimnasio; la decisión final es de la administración con el coach. La app todavía no marca "
+       "destacados por sí sola: se revisan con Evaluación y el historial de cada boxeador.")
+
+
+d.salto()
+d.h1("11. Nivel sistema (solo tu cuenta de superadministrador)")
 d.tabla([
     ["Elemento", "Qué hace"],
     ["Panel del sistema", "Todas las administraciones con clientes, coaches, ingresos y cuota del mes. En el celular, una tarjeta por administración."],
