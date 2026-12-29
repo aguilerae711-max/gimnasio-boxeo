@@ -1,5 +1,27 @@
 import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
 
+/** Segundo nivel de la biblioteca: los grupos de cada pilar, en el orden en que se muestran. */
+export const GRUPOS: Record<string, readonly string[]> = {
+  fuerza: ["Barra de dominadas", "Isométricos", "Mancuernas", "Peso corporal", "Golpeo"],
+  velocidad: ["Juego de pies · Pasos", "Juego de pies · Pivoteos", "Juego de pies · Ángulos y salidas", "Manos rápidas"],
+  resistencia: ["Golpeo", "Peso corporal", "Isométricos"],
+  estrategia: ["Técnica y combate", "Control del ring", "Defensa · Cabeceos y esquivas", "Defensa · Bloqueos y desvíos", "Defensa · Contragolpe"],
+};
+
+/** "fuerza/Isométricos" → pilar y grupo; el grupo es opcional. */
+export function leerClasificacion(valor: string): { categoria: string; grupo: string | null } {
+  const [categoria, grupo] = valor.split("/", 2);
+  if (grupo && !GRUPOS[categoria]?.includes(grupo)) throw new ErrorDeDominio("grupo", "Ese grupo no es del pilar elegido.");
+  return { categoria, grupo: grupo || null };
+}
+
+/** Los ejercicios de un pilar por grupo; al final, los que no tienen. */
+export function porGrupo<E extends { grupo: string | null }>(pilar: string, ejercicios: readonly E[]): { grupo: string | null; ejercicios: E[] }[] {
+  const orden = GRUPOS[pilar] ?? [];
+  const conocido = (e: E) => (e.grupo && orden.includes(e.grupo) ? e.grupo : null);
+  return [...orden, null].map((grupo) => ({ grupo, ejercicios: ejercicios.filter((e) => conocido(e) === grupo) })).filter((g) => g.ejercicios.length > 0);
+}
+
 /** Para comparar nombres: minúsculas, sin acentos ni signos, espacios simples. "Gancho al Hígado!" → "gancho al higado". */
 export function normalizar(texto: string): string {
   return texto

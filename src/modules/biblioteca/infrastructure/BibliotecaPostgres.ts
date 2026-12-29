@@ -72,23 +72,23 @@ export class BibliotecaPostgres implements RepositorioBiblioteca {
     return filas.map(aEjercicio);
   }
 
-  async crearEjercicio(gimnasioId: string, e: { id: string; nombre: string; descripcion: string; categoria: string; estado: "propuesto" | "formalizado"; visibilidad: Visibilidad; creadoPor: string; creadoPorCoach: string | null }) {
+  async crearEjercicio(gimnasioId: string, e: { id: string; nombre: string; descripcion: string; categoria: string; grupo: string | null; estado: "propuesto" | "formalizado"; visibilidad: Visibilidad; creadoPor: string; creadoPorCoach: string | null }) {
     await enGimnasio(this.sql, gimnasioId, (tx) => tx`
-      INSERT INTO ejercicio (id, gimnasio_id, categoria_codigo, nombre, descripcion, estado, visibilidad, creado_por, creado_por_coach,
+      INSERT INTO ejercicio (id, gimnasio_id, categoria_codigo, grupo, nombre, descripcion, estado, visibilidad, creado_por, creado_por_coach,
                              formalizado_por, formalizado_en)
-      VALUES (${e.id}, ${gimnasioId}, ${e.categoria}, ${e.nombre}, ${e.descripcion}, ${e.estado}, ${e.visibilidad}, ${e.creadoPor}, ${e.creadoPorCoach},
+      VALUES (${e.id}, ${gimnasioId}, ${e.categoria}, ${e.grupo}, ${e.nombre}, ${e.descripcion}, ${e.estado}, ${e.visibilidad}, ${e.creadoPor}, ${e.creadoPorCoach},
               ${e.estado === "formalizado" ? e.creadoPor : null}, ${e.estado === "formalizado" ? new Date() : null})`);
   }
 
   async formalizar(
     gimnasioId: string,
     id: string,
-    d: { nombre: string; descripcion: string; ejecucion: string | null; errores: string | null; nivel: string | null; categoria: string; visibilidad: Visibilidad; alias: string[]; por: string; en: Date },
+    d: { nombre: string; descripcion: string; ejecucion: string | null; errores: string | null; nivel: string | null; categoria: string; grupo: string | null; visibilidad: Visibilidad; alias: string[]; por: string; en: Date },
   ) {
     await enGimnasio(this.sql, gimnasioId, async (tx) => {
       await tx`
         UPDATE ejercicio SET nombre = ${d.nombre}, descripcion = ${d.descripcion}, ejecucion = ${d.ejecucion}, errores_comunes = ${d.errores},
-          nivel = ${d.nivel}, categoria_codigo = ${d.categoria}, visibilidad = ${d.visibilidad}, estado = 'formalizado',
+          nivel = ${d.nivel}, categoria_codigo = ${d.categoria}, grupo = ${d.grupo}, visibilidad = ${d.visibilidad}, estado = 'formalizado',
           formalizado_por = ${d.por}, formalizado_en = ${d.en}
         WHERE id = ${id} AND gimnasio_id = ${gimnasioId}`;
       await tx`DELETE FROM ejercicio_alias WHERE ejercicio_id = ${id}`;
@@ -192,6 +192,7 @@ export interface EjercicioEnLista {
   nivel: string | null;
   categoria: string;
   categoriaNombre: string;
+  grupo: string | null;
   esBasico: boolean;
   estado: EjercicioGuardado["estado"];
   visibilidad: Visibilidad;
@@ -245,7 +246,7 @@ export class ConsultasBiblioteca {
   ejercicios(gimnasioId: string) {
     return enGimnasio(this.sql, gimnasioId, (tx) => tx<EjercicioEnLista[]>`
       SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.nivel, e.categoria_codigo AS categoria,
-             c.nombre AS "categoriaNombre", e.es_basico AS "esBasico", e.estado, e.visibilidad, e.creado_por_coach AS "creadoPorCoachId",
+             c.nombre AS "categoriaNombre", e.grupo, e.es_basico AS "esBasico", e.estado, e.visibilidad, e.creado_por_coach AS "creadoPorCoachId",
              co.apodo AS autor, coalesce((SELECT array_agg(nombre ORDER BY nombre) FROM ejercicio_alias WHERE ejercicio_id = e.id), '{}') AS alias
       FROM ejercicio e
       JOIN gimnasio g ON g.id = e.gimnasio_id

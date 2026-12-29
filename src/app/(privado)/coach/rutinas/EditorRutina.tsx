@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { porGrupo } from "@/modules/biblioteca/domain/Biblioteca";
 import { DURACION_TURNO_MIN, TIPOS_BLOQUE, type Bloque, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import type { EstadoFormulario } from "../../../_servidor/sesion";
 import { COLOR_ENFOQUE } from "../../../_ui/formato";
@@ -26,7 +27,7 @@ const bloqueVacio = (): Bloque => ({ tipo: "estrategia", minutos: 20, rounds: nu
  * Arma la rutina de un turno: bloques que duran cierto tiempo o cierto número de rounds,
  * con ejercicios de la biblioteca y una nota opcional para los clientes.
  */
-export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; inicial: Rutina | null; ejercicios: { id: string; nombre: string; enfoque: string }[] }) {
+export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; inicial: Rutina | null; ejercicios: { id: string; nombre: string; enfoque: string; grupo: string | null }[] }) {
   const [rutina, setRutina] = useState<Rutina>(inicial ?? { nombre: "", descripcion: "", bloques: [{ ...bloqueVacio(), tipo: "calentamiento", minutos: 15 }] });
   const [estado, enviar, enviando] = useActionState<EstadoFormulario, FormData>(guardarRutina, {});
   const total = rutina.bloques.reduce((s, b) => s + (Number(b.minutos) || 0), 0);
@@ -142,7 +143,7 @@ export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; i
 
             <ul className="mt-3 flex flex-col gap-2">
               {b.elementos.map((e, k) => (
-                <li key={k} className="flex items-center gap-2">
+                <li key={k} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   {e.ejercicioId ? (
                     <select
                       value={e.ejercicioId}
@@ -151,24 +152,18 @@ export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; i
                       aria-label="Ejercicio"
                     >
                       {!nombreDe.has(e.ejercicioId) && <option value={e.ejercicioId}>Ejercicio de la biblioteca</option>}
-                      <optgroup label={`De ${NOMBRE_TIPO[b.tipo]?.toLowerCase()}`}>
-                        {ejercicios
-                          .filter((x) => x.enfoque === b.tipo)
-                          .map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.nombre}
-                            </option>
-                          ))}
-                      </optgroup>
-                      <optgroup label="Otros">
-                        {ejercicios
-                          .filter((x) => x.enfoque !== b.tipo)
-                          .map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.nombre}
-                            </option>
-                          ))}
-                      </optgroup>
+                      {/* Primero los grupos del pilar de este bloque; después, los demás. */}
+                      {[b.tipo, ...TIPOS_BLOQUE.filter((t) => t !== b.tipo)].flatMap((pilar) =>
+                        porGrupo(pilar, ejercicios.filter((x) => x.enfoque === pilar)).map((g) => (
+                          <optgroup key={`${pilar}-${g.grupo}`} label={[NOMBRE_TIPO[pilar], g.grupo].filter(Boolean).join(" · ")}>
+                            {g.ejercicios.map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.nombre}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )),
+                      )}
                     </select>
                   ) : (
                     <span className={`${campo} flex items-center text-texto-suave`}>Combinación {e.combinacion}</span>
@@ -177,7 +172,7 @@ export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; i
                     value={e.detalle}
                     placeholder="Ej. 3 × 10"
                     onChange={(ev) => cambiarBloque(i, { elementos: b.elementos.map((x, m) => (m === k ? { ...x, detalle: ev.target.value } : x)) })}
-                    className={`${campo} max-w-32`}
+                    className={`${campo} min-w-0 flex-1 sm:max-w-32`}
                     aria-label="Cuánto"
                   />
                   <button

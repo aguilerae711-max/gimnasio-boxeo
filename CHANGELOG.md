@@ -7,6 +7,19 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.26.0] - 2026-12-29 · Más ejercicios, mejor clasificados
+
+### Agregado
+
+- **Barra de dominadas**: un ejercicio por agarre, y también con peso, con ayuda y negativas.
+- **Isométricos** en fuerza y en resistencia: dominada sostenida, planchas, sentadilla en pared, guardia sostenida y más.
+- **Juego de pies por técnica**: pasos, pivoteos, y ángulos y salidas. El control del ring quedó en estrategia.
+- **Defensa por técnica**: cabeceos y esquivas, bloqueos y desvíos, y contragolpe.
+
+### Cambiado
+
+- En Biblioteca y al armar una rutina, los ejercicios salen por grupo dentro de cada pilar. Al proponer uno nuevo se puede elegir su grupo.
+
 ## [0.25.0] - 2026-12-29 · Día, horario y supervisión
 
 ### Agregado

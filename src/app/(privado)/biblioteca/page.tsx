@@ -1,4 +1,4 @@
-import { puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
+import { GRUPOS, porGrupo, puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
 import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
@@ -10,6 +10,27 @@ import { IlustracionGolpe } from "./IlustracionGolpe";
 const MANO: Record<string, string> = { adelante: "Mano de adelante", atras: "Mano de atrás", ambas: "Cualquier mano" };
 const COLOR_MANO: Record<string, string> = { adelante: "#ff6b76", atras: "#e8b04b", ambas: "#c9ccd3" };
 const selector = "min-h-12 rounded-xl border border-[#2a2d36] bg-[#23262e] px-3 text-base text-texto";
+
+/** Pilar y, si aplica, su grupo. */
+function Clasificacion({ categorias, inicial }: { categorias: { codigo: string; nombre: string }[]; inicial?: string }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-[#c9ccd3]">Qué trabaja</span>
+      <select name="categoria" defaultValue={inicial} className={selector}>
+        {categorias.map((c) => (
+          <optgroup key={c.codigo} label={c.nombre}>
+            <option value={c.codigo}>{c.nombre}</option>
+            {(GRUPOS[c.codigo] ?? []).map((g) => (
+              <option key={g} value={`${c.codigo}/${g}`}>
+                {g}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export default async function Biblioteca() {
   const sesion = await requerirSesion("biblioteca.proponer");
@@ -59,7 +80,7 @@ export default async function Biblioteca() {
         </ul>
       </Desplegable>
 
-      <Desplegable titulo="Ejercicios">
+      <Desplegable titulo="Ejercicios" cuenta={visibles.length}>
         <p className="text-xs text-texto-suave">
           {esAdministracion
             ? "Todos los ejercicios del gimnasio."
@@ -71,29 +92,40 @@ export default async function Biblioteca() {
           const propios = visibles.filter((e) => e.categoria === c.codigo);
           if (propios.length === 0) return null;
           return (
-            <div key={c.codigo} className="mt-3">
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-texto-suave">
-                <span className="h-2 w-2 rounded-full" style={{ background: COLOR_ENFOQUE[c.codigo] }} />
-                {c.nombre}
-              </h3>
-              <ul className="mt-1 grid gap-2 sm:grid-cols-2">
-                {propios.map((e) => (
-                  <li key={e.id}>
-                    <details className="rounded-xl bg-[#23262e] px-4 py-3">
-                      <summary className="cursor-pointer">
-                        <span className="font-semibold">{e.nombre}</span>
-                        {e.esBasico && <span className="ml-2 text-xs text-[#e8b04b]">básico</span>}
-                        {e.estado === "propuesto" && <span className="ml-2 text-xs text-texto-suave">propuesto por {e.autor ?? "—"}</span>}
-                      </summary>
-                      <p className="mt-2 text-sm text-[#c9ccd3]">{e.descripcion}</p>
-                      {e.ejecucion && <p className="mt-1 text-sm"><b>Ejecución:</b> {e.ejecucion}</p>}
-                      {e.erroresComunes && <p className="mt-1 text-sm"><b>Errores comunes:</b> {e.erroresComunes}</p>}
-                      {e.alias.length > 0 && <p className="mt-1 text-xs text-texto-suave">También: {e.alias.join(", ")}</p>}
-                    </details>
-                  </li>
+            <details key={c.codigo} className="border-b border-borde last:border-0">
+              <summary className="flex min-h-12 cursor-pointer select-none items-center gap-3 py-2">
+                <span aria-hidden className="h-6 w-1 rounded-full" style={{ background: COLOR_ENFOQUE[c.codigo] }} />
+                <span className="flex-1 font-semibold">{c.nombre}</span>
+                <span className="cifras text-xs text-texto-suave">{propios.length}</span>
+                <span aria-hidden className="flecha text-[10px] text-texto-suave transition-transform">
+                  ▶
+                </span>
+              </summary>
+              <div className="flex flex-col gap-4 pb-4 pt-1">
+                {porGrupo(c.codigo, propios).map((g) => (
+                  <div key={g.grupo ?? "otros"}>
+                    {(g.grupo || GRUPOS[c.codigo]) && <h3 className="mb-1.5 text-xs font-semibold text-texto-suave">{g.grupo ?? "Otros"}</h3>}
+                    <ul className="grid items-start gap-2 sm:grid-cols-2">
+                      {g.ejercicios.map((e) => (
+                        <li key={e.id}>
+                          <details className="rounded-xl bg-[#23262e] px-4 py-3">
+                            <summary className="cursor-pointer">
+                              <span className="font-semibold">{e.nombre}</span>
+                              {e.nivel && <span className="ml-2 text-xs text-texto-suave">{e.nivel}</span>}
+                              {e.estado === "propuesto" && <span className="ml-2 text-xs text-[#e8b04b]">propuesto por {e.autor ?? "—"}</span>}
+                            </summary>
+                            <p className="mt-2 text-sm text-[#c9ccd3]">{e.descripcion}</p>
+                            {e.ejecucion && <p className="mt-1 text-sm"><b>Ejecución:</b> {e.ejecucion}</p>}
+                            {e.erroresComunes && <p className="mt-1 text-sm"><b>Errores comunes:</b> {e.erroresComunes}</p>}
+                            {e.alias.length > 0 && <p className="mt-1 text-xs text-texto-suave">También: {e.alias.join(", ")}</p>}
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </details>
           );
         })}
       </Desplegable>
@@ -107,16 +139,7 @@ export default async function Biblioteca() {
         <Formulario accion={proponerEjercicio} boton={esAdministracion ? "Agregar" : "Proponer"}>
           <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
             <Campo etiqueta="Nombre" name="nombre" maxLength={80} required />
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-[#c9ccd3]">Pilar que trabaja</span>
-              <select name="categoria" className={selector}>
-                {categorias.map((c) => (
-                  <option key={c.codigo} value={c.codigo}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Clasificacion categorias={categorias} />
           </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-[#c9ccd3]">Descripción</span>
@@ -142,16 +165,7 @@ export default async function Biblioteca() {
                     <input type="hidden" name="id" value={e.id} />
                     <div className="grid gap-2 sm:grid-cols-3">
                       <Campo etiqueta="Nombre oficial" name="nombre" defaultValue={e.nombre} required />
-                      <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-[#c9ccd3]">Pilar que trabaja</span>
-                        <select name="categoria" defaultValue={e.categoria} className={selector}>
-                          {categorias.map((c) => (
-                            <option key={c.codigo} value={c.codigo}>
-                              {c.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <Clasificacion categorias={categorias} inicial={e.grupo ? `${e.categoria}/${e.grupo}` : e.categoria} />
                       <label className="flex flex-col gap-1.5">
                         <span className="text-sm font-semibold text-[#c9ccd3]">Nivel</span>
                         <select name="nivel" className={selector}>

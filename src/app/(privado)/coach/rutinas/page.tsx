@@ -26,7 +26,7 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
   const plan = vigente ? await casos.repositorio.planPorId(sesion.gimnasioId, vigente.id) : null;
   const rutinas = ordenarPorDia(todas, plan?.asignaciones);
   const lector = { esAdministracion: sesion.permisos.includes("biblioteca.formalizar"), coachId: yo.id, accesoCompartido: yo.accesoBiblioteca };
-  const disponibles = ejercicios.filter((e) => puedeVer(e, lector)).map((e) => ({ id: e.id, nombre: e.nombre, enfoque: e.categoria }));
+  const disponibles = ejercicios.filter((e) => puedeVer(e, lector)).map((e) => ({ id: e.id, nombre: e.nombre, enfoque: e.categoria, grupo: e.grupo }));
   const { editar, guardada } = await searchParams;
   const enEdicion = editar ? rutinas.find((r) => r.id === editar) : null;
   const inicial: Rutina | null = enEdicion

@@ -1,7 +1,7 @@
 import { ErrorDeDominio, SinPermiso } from "@/shared/domain/ErrorDeDominio";
 import { Fecha } from "@/shared/domain/Fecha";
 import type { Actor, Auditoria, Autorizacion, GeneradorDeIds, Reloj } from "@/shared/application/puertos";
-import { parecidos, puedeVer, traducirCombinacion, validarPropuesta, type EjercicioVisible, type Golpe, type NombreConocido, type Visibilidad } from "../domain/Biblioteca";
+import { leerClasificacion, parecidos, puedeVer, traducirCombinacion, validarPropuesta, type EjercicioVisible, type Golpe, type NombreConocido, type Visibilidad } from "../domain/Biblioteca";
 import { claveTurno, diferencias, siguienteEstado, TIPOS_BLOQUE, validarRutina, type Asignaciones, type EstadoPlan, type Rutina } from "../domain/Planes";
 
 export const PERMISO_PROPONER = "biblioteca.proponer";
@@ -30,11 +30,11 @@ export interface RepositorioBiblioteca {
   coachDelUsuario(gimnasioId: string, usuarioId: string): Promise<{ id: string; accesoBiblioteca: boolean } | null>;
   ejercicio(gimnasioId: string, id: string): Promise<EjercicioGuardado | null>;
   ejerciciosPorId(gimnasioId: string, ids: string[]): Promise<EjercicioGuardado[]>;
-  crearEjercicio(gimnasioId: string, e: { id: string; nombre: string; descripcion: string; categoria: string; estado: "propuesto" | "formalizado"; visibilidad: Visibilidad; creadoPor: string; creadoPorCoach: string | null }): Promise<void>;
+  crearEjercicio(gimnasioId: string, e: { id: string; nombre: string; descripcion: string; categoria: string; grupo: string | null; estado: "propuesto" | "formalizado"; visibilidad: Visibilidad; creadoPor: string; creadoPorCoach: string | null }): Promise<void>;
   formalizar(
     gimnasioId: string,
     id: string,
-    d: { nombre: string; descripcion: string; ejecucion: string | null; errores: string | null; nivel: string | null; categoria: string; visibilidad: Visibilidad; alias: string[]; por: string; en: Date },
+    d: { nombre: string; descripcion: string; ejecucion: string | null; errores: string | null; nivel: string | null; categoria: string; grupo: string | null; visibilidad: Visibilidad; alias: string[]; por: string; en: Date },
   ): Promise<void>;
   /** El origen queda fusionado, su nombre pasa a alias del destino y las rutinas se actualizan solas. */
   fusionar(gimnasioId: string, origenId: string, destinoId: string): Promise<void>;
@@ -74,8 +74,10 @@ const registrar = (d: DependenciasBiblioteca, actor: Actor, accion: string, enti
  * Si lo crea la administración, queda formalizado y compartido.
  */
 /** Cada ejercicio trabaja un enfoque principal: el mismo que los bloques de las rutinas. */
-function validarEnfoque(enfoque: string) {
-  if (!(TIPOS_BLOQUE as readonly string[]).includes(enfoque)) throw new ErrorDeDominio("enfoque", "Elige qué pilar trabaja el ejercicio.");
+function validarEnfoque(clasificacion: string) {
+  const c = leerClasificacion(clasificacion);
+  if (!(TIPOS_BLOQUE as readonly string[]).includes(c.categoria)) throw new ErrorDeDominio("enfoque", "Elige qué pilar trabaja el ejercicio.");
+  return c;
 }
 
 export class ProponerEjercicio {
@@ -84,7 +86,7 @@ export class ProponerEjercicio {
   async ejecutar(actor: Actor, s: { nombre: string; descripcion: string; categoria: string; esDistinto: boolean }) {
     await exigir(this.d, actor, PERMISO_PROPONER);
     const { nombre, descripcion } = validarPropuesta(s);
-    validarEnfoque(s.categoria);
+    const { categoria, grupo } = validarEnfoque(s.categoria);
     if (!s.esDistinto) {
       const parecido = parecidos(nombre, await this.d.repositorio.nombresConocidos(actor.gimnasioId));
       if (parecido.length > 0) {
@@ -100,7 +102,8 @@ export class ProponerEjercicio {
       id,
       nombre,
       descripcion,
-      categoria: s.categoria,
+      categoria,
+      grupo,
       estado: esAdministracion ? "formalizado" : "propuesto",
       visibilidad: esAdministracion ? "compartido" : "privado",
       creadoPor: actor.usuarioId,
@@ -123,7 +126,7 @@ export class FormalizarEjercicio {
     const e = await this.d.repositorio.ejercicio(actor.gimnasioId, id);
     if (!e || e.estado === "fusionado") throw new ErrorDeDominio("ejercicio_no_encontrado", "No existe ese ejercicio.");
     const { nombre, descripcion } = validarPropuesta(s);
-    validarEnfoque(s.categoria);
+    const { categoria, grupo } = validarEnfoque(s.categoria);
     const alias = [...new Set(s.alias.map((a) => a.trim()).filter((a) => a.length >= 2 && a !== nombre))].slice(0, 10);
     await this.d.repositorio.formalizar(actor.gimnasioId, id, {
       nombre,
@@ -131,7 +134,8 @@ export class FormalizarEjercicio {
       ejecucion: s.ejecucion.trim() || null,
       errores: s.errores.trim() || null,
       nivel: ["inicial", "intermedio", "avanzado"].includes(s.nivel) ? s.nivel : null,
-      categoria: s.categoria,
+      categoria,
+      grupo,
       visibilidad: s.visibilidad,
       alias,
       por: actor.usuarioId,

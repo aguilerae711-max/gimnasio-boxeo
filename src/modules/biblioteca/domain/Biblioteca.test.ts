@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { normalizar, parecidos, puedeVer, traducirCombinacion, validarPropuesta, type NombreConocido } from "./Biblioteca";
+import { leerClasificacion, normalizar, parecidos, porGrupo, puedeVer, traducirCombinacion, validarPropuesta, type NombreConocido } from "./Biblioteca";
 import { claveTurno, diferencias, planVigente, siguienteEstado, validarRutina } from "./Planes";
+
+describe("grupos dentro de cada pilar", () => {
+  it("lee pilar y grupo, y rechaza un grupo de otro pilar", () => {
+    expect(leerClasificacion("fuerza/Isométricos")).toEqual({ categoria: "fuerza", grupo: "Isométricos" });
+    expect(leerClasificacion("fuerza")).toEqual({ categoria: "fuerza", grupo: null });
+    expect(() => leerClasificacion("velocidad/Barra de dominadas")).toThrow(/pilar/);
+  });
+
+  it("respeta el orden y deja al final los que no tienen grupo", () => {
+    const e = (nombre: string, grupo: string | null) => ({ nombre, grupo });
+    const r = porGrupo("fuerza", [e("Suelto", null), e("Plancha", "Isométricos"), e("Dominada", "Barra de dominadas"), e("Viejo", "Grupo que ya no existe")]);
+    expect(r.map((g) => [g.grupo, g.ejercicios.length])).toEqual([["Barra de dominadas", 1], ["Isométricos", 1], [null, 2]]);
+  });
+});
 
 const golpes = [
   { codigo: "1", nombre: "Jab", mano: "adelante" as const },
