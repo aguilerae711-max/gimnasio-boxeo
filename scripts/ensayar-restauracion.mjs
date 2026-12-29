@@ -44,10 +44,19 @@ try {
            has_table_privilege('app_gimnasio', 'public.auditoria', 'DELETE') AS borra_auditoria,
            has_table_privilege('app_gimnasio', 'public.rol_permiso', 'INSERT') AS se_da_permisos`;
   // Como la app: sin gimnasio elegido no debe ver a ningún cliente.
-  const sinGimnasio = await sql.begin(async (tx) => {
-    await tx`SET LOCAL ROLE app_gimnasio`;
-    return (await tx`SELECT count(*)::int AS n FROM public.cliente`)[0].n;
-  });
+  // En Neon la cuenta dueña no puede actuar como la app: se le permite solo en esta transacción, que se deshace.
+  let sinGimnasio = null;
+  const deshacer = new Error("deshacer");
+  await sql
+    .begin(async (tx) => {
+      await tx`GRANT app_gimnasio TO CURRENT_USER WITH SET TRUE`;
+      await tx`SET LOCAL ROLE app_gimnasio`;
+      sinGimnasio = (await tx`SELECT count(*)::int AS n FROM public.cliente`)[0].n;
+      throw deshacer;
+    })
+    .catch((e) => {
+      if (e !== deshacer) throw e;
+    });
   console.log(`Restaurado en ${((Date.now() - inicio) / 1000).toFixed(1)} s: ${tablas.length} tablas, ${filas} filas, ${r.migraciones} migraciones, ${r.politicas} políticas RLS.`);
   if (!r.lee || r.borra_auditoria || r.se_da_permisos || r.politicas === 0 || sinGimnasio !== 0) {
     throw new Error(`Los permisos no quedaron bien: ${JSON.stringify({ ...r, sinGimnasio })}`);
