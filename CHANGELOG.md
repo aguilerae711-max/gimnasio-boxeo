@@ -7,6 +7,18 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.25.0] - 2026-12-29 · Día, horario y supervisión
+
+### Agregado
+
+- **Supervisión para la administración**, arriba en Hoy: el horario en curso, qué coach da la clase, con qué clientes y en qué parte de la rutina deberían ir. Con un toque se ven los demás horarios del día.
+- **Coco puede consultar el horario** de un día: turnos, coach, cuántos clientes y la rutina por horas. Sin nombres de clientes ni asistencia.
+
+### Cambiado
+
+- **El calendario va por día y horario.** Si hay varios turnos en un día, cada casilla muestra sus horas y, al tocarla, cada horario sale por separado con su rutina. Coach y administración ven además qué clientes tiene cada uno.
+- En Hoy del coach, varios turnos del mismo día se ven juntos y se marca el que está en curso. «Mis turnos de la semana» quedó agrupado por día.
+
 ## [0.24.0] - 2026-12-29 · Permiso de sparring
 
 ### Agregado

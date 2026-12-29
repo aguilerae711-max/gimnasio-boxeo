@@ -17,7 +17,7 @@ Para regresar a una versión anterior: `gcloud run services update-traffic gimna
 ## Conexión de seguimiento (`/api/v1`)
 
 - Las versiones nuevas de la app no deben afectarla. Dentro de v1 solo se agregan campos; quitar, renombrar o cambiar el significado de uno sale como v2, con al menos 90 días de convivencia.
-- `src/modules/seguimiento/domain/contrato-v1.json` es el contrato: su prueba detiene la publicación. No se edita para que pase; solo para campos nuevos.
+- `contrato-v1.json` (resumen) y `contrato-horario-v1.json` (horario), en `src/modules/seguimiento/domain/`, son el contrato: sus pruebas detienen la publicación. No se editan para que pase; solo para campos nuevos.
 - Solo lectura. Sin asistencia, sin importes en pesos, sin nombres de clientes. Escribir por ahí requiere permiso expreso de Iván para cada acción.
 
 ## Seguridad

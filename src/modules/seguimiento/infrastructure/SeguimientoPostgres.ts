@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import type { LlaveDeConexion, RepositorioConexion } from "../application/Conexion";
+import type { DatosDelHorario } from "../domain/HorarioDelDia";
 import type { DatosDelResumen } from "../domain/Resumen";
 
 export interface LlaveVisible {
@@ -73,6 +74,42 @@ export class SeguimientoPostgres implements RepositorioConexion {
               AND (s.finalizada_en AT TIME ZONE ${zona})::date <= ${fecha}::date
             GROUP BY s.id ORDER BY s.periodo, s.iniciada_en`
         ).map(({ clienteId, coachId, periodo, ...calificaciones }) => ({ clienteId, coachId, periodo, calificaciones })),
+      };
+    });
+  }
+
+  horarioDel(gimnasioId: string, fecha: string): Promise<DatosDelHorario> {
+    return enGimnasio(this.sql, gimnasioId, async (tx) => {
+      await tx`SET LOCAL statement_timeout = '5s'`;
+      const [{ abre }] = await tx<{ abre: boolean }[]>`
+        SELECT EXISTS (SELECT 1 FROM dia_operacion WHERE gimnasio_id = ${gimnasioId} AND dia_semana = extract(dow FROM ${fecha}::date)) AS abre`;
+      // La rutina sale del último plan aprobado hasta ese mes, igual que en el calendario.
+      const turnos = await tx<(Omit<DatosDelHorario["turnos"][number], "partes"> & { rutinaId: string | null })[]>`
+        SELECT to_char(f.hora_inicio, 'HH24:MI') AS inicio, to_char(f.hora_fin, 'HH24:MI') AS fin, c.apodo AS coach, r.id AS "rutinaId", r.nombre AS rutina,
+               (SELECT count(*)::int FROM cliente cl JOIN asignacion_coach_cliente x ON x.cliente_id = cl.id AND x.hasta IS NULL
+                WHERE cl.gimnasio_id = ${gimnasioId} AND cl.estado = 'activo' AND cl.coach_id = c.id AND x.franja_id = f.id) AS clientes
+        FROM asignacion_horario a
+        JOIN coach c ON c.id = a.coach_id AND c.estado = 'aprobado'
+        JOIN franja_horaria f ON f.id = a.franja_id
+        LEFT JOIN LATERAL (
+          SELECT id FROM plan_trabajo WHERE coach_id = a.coach_id AND estado = 'aprobado' AND mes <= ${fecha.slice(0, 7)} ORDER BY mes DESC LIMIT 1
+        ) p ON true
+        LEFT JOIN plan_turno pt ON pt.plan_id = p.id AND pt.dia_semana = a.dia_semana AND pt.franja_id = a.franja_id
+        LEFT JOIN rutina r ON r.id = pt.rutina_id
+        WHERE a.gimnasio_id = ${gimnasioId} AND a.hasta IS NULL AND a.dia_semana = extract(dow FROM ${fecha}::date)
+        ORDER BY f.hora_inicio, c.apodo, c.id`;
+      const ids = [...new Set(turnos.flatMap((t) => (t.rutinaId ? [t.rutinaId] : [])))];
+      const partes = await tx<{ rutinaId: string; tipo: string; minutos: number; rounds: number | null; ejercicios: string[] }[]>`
+        SELECT b.rutina_id AS "rutinaId", b.tipo, b.minutos, b.rounds,
+               coalesce((SELECT array_agg(coalesce(e.nombre, el.combinacion) ORDER BY el.orden)
+                         FROM bloque_elemento el LEFT JOIN ejercicio e ON e.id = el.ejercicio_id WHERE el.bloque_id = b.id), '{}') AS ejercicios
+        FROM rutina_bloque b WHERE b.gimnasio_id = ${gimnasioId} AND b.rutina_id = ANY(${ids}::uuid[]) ORDER BY b.rutina_id, b.orden`;
+      return {
+        abre,
+        turnos: turnos.map(({ rutinaId, ...t }) => ({
+          ...t,
+          partes: partes.filter((p) => p.rutinaId === rutinaId).map(({ tipo, minutos, rounds, ejercicios }) => ({ tipo, minutos, rounds, ejercicios })),
+        })),
       };
     });
   }

@@ -20,7 +20,7 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
     casos.consultas.rutinas(sesion.gimnasioId, yo.id),
     casos.consultas.ejercicios(sesion.gimnasioId),
     casos.consultas.planesDelCoach(sesion.gimnasioId, yo.id),
-    datosCalendario(sesion, { coachId: yo.id }),
+    datosCalendario(sesion, { coachId: yo.id, conClientes: true }),
   ]);
   const vigente = planVigente(planes, Fecha.hoyEn(sesion.zonaHoraria, new Date()).mes);
   const plan = vigente ? await casos.repositorio.planPorId(sesion.gimnasioId, vigente.id) : null;

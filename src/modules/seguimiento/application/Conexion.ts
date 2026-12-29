@@ -1,10 +1,12 @@
 import type { Actor, Auditoria, Autorizacion, GeneradorDeIds, Reloj } from "@/shared/application/puertos";
 import { ErrorDeDominio, SinPermiso } from "@/shared/domain/ErrorDeDominio";
 import { Fecha } from "@/shared/domain/Fecha";
+import { armarHorario, type DatosDelHorario, type HorarioDelDia } from "../domain/HorarioDelDia";
 import { armarResumen, type DatosDelResumen, type Resumen } from "../domain/Resumen";
 
 export const CONTRATO = "v1";
 export const RUTA_RESUMEN = "/api/v1/seguimiento/resumen";
+export const RUTA_HORARIO = "/api/v1/seguimiento/horario";
 export const DIAS_DE_LLAVE = 90;
 export const CONSULTAS_POR_HORA = 60;
 /** Dos, para poder cambiarla sin cortar la conexión. */
@@ -12,6 +14,7 @@ export const LLAVES_A_LA_VEZ = 2;
 const PREFIJO = "dbc_";
 const PERMISO = "sistema.administrar";
 const DIAS_HACIA_ATRAS = 400;
+const DIAS_HACIA_ADELANTE = 31;
 
 export interface LlaveDeConexion {
   id: string;
@@ -26,6 +29,7 @@ export interface RepositorioConexion {
   /** Anota la consulta en la auditoría, salvo que ya se haya llegado al límite de la última hora. */
   anotarConsulta(llave: LlaveDeConexion, consulta: { ruta: string; fecha: string | null }, limite: number): Promise<boolean>;
   datosAl(gimnasioId: string, zonaHoraria: string, fecha: string): Promise<DatosDelResumen>;
+  horarioDel(gimnasioId: string, fecha: string): Promise<DatosDelHorario>;
   /** Falso si ya hay `maximo` llaves vigentes. */
   crear(llave: { id: string; gimnasioId: string; huella: string; por: string; en: Date; expiraEn: Date }, maximo: number): Promise<boolean>;
   /** Falso si no existe o ya estaba cancelada. */
@@ -50,7 +54,7 @@ export class FallaDeConexion extends Error {
   }
 }
 
-/** Las dos consultas del contrato v1. Solo leen; lo único que escriben es la auditoría. */
+/** Las consultas del contrato v1. Solo leen; lo único que escriben es la auditoría. */
 export class ConsultarSeguimiento {
   constructor(private readonly d: { conexion: RepositorioConexion; secretos: Secretos; reloj: Reloj }) {}
 
@@ -62,7 +66,10 @@ export class ConsultarSeguimiento {
       contrato: CONTRATO,
       versionApp,
       llaveVence: Fecha.hoyEn(llave.zonaHoraria, llave.expiraEn).valor,
-      entradas: [{ ruta: RUTA_RESUMEN, metodo: "GET" }],
+      entradas: [
+        { ruta: RUTA_RESUMEN, metodo: "GET" },
+        { ruta: RUTA_HORARIO, metodo: "GET" },
+      ],
     };
   }
 
@@ -76,6 +83,18 @@ export class ConsultarSeguimiento {
     if (fecha.diasHasta(ayer) > DIAS_HACIA_ATRAS) throw new FallaDeConexion("fecha_invalida", 400, `Solo se entregan los últimos ${DIAS_HACIA_ATRAS} días.`);
     const datos = await this.d.conexion.datosAl(llave.gimnasioId, llave.zonaHoraria, fecha.valor);
     return armarResumen(datos, fecha.valor, llave.zonaHoraria, this.d.reloj.ahora());
+  }
+
+  /** De hoy en adelante: el horario no guarda cómo estaba en días pasados. */
+  async horario(autorizacion: string | null, fechaPedida: string | null): Promise<HorarioDelDia> {
+    const llave = await this.llave(autorizacion);
+    const hoy = Fecha.hoyEn(llave.zonaHoraria, this.d.reloj.ahora());
+    const fecha = fechaPedida === null ? hoy : leerFecha(fechaPedida);
+    await this.anotar(llave, RUTA_HORARIO, fecha?.valor ?? null);
+    if (!fecha) throw new FallaDeConexion("fecha_invalida", 400, "Escribe la fecha como AAAA-MM-DD.");
+    if (fecha.esAntesDe(hoy)) throw new FallaDeConexion("fecha_invalida", 400, "El horario solo se entrega de hoy en adelante.");
+    if (hoy.diasHasta(fecha) > DIAS_HACIA_ADELANTE) throw new FallaDeConexion("fecha_invalida", 400, `Solo se entregan los próximos ${DIAS_HACIA_ADELANTE} días.`);
+    return armarHorario(await this.d.conexion.horarioDel(llave.gimnasioId, fecha.valor), fecha.valor, llave.zonaHoraria, this.d.reloj.ahora());
   }
 
   private async llave(autorizacion: string | null): Promise<LlaveDeConexion> {

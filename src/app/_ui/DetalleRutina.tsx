@@ -1,3 +1,4 @@
+import { partesConHora } from "@/modules/biblioteca/domain/Planes";
 import { COLOR_ENFOQUE, TIPO_BLOQUE } from "./formato";
 
 export interface BloqueVisible {
@@ -10,12 +11,19 @@ export interface BloqueVisible {
 
 const MODALIDAD: Record<string, string> = { individual: "", parejas: "en parejas", grupal: "en grupo" };
 
-/** La rutina de arriba a abajo: cuánto dura cada parte, qué se trabaja y sus ejercicios. */
-export function DetalleRutina({ bloques }: { bloques: readonly BloqueVisible[] }) {
+/**
+ * La rutina de arriba a abajo: cuánto dura cada parte, qué se trabaja y sus ejercicios.
+ * Con el turno, dice además a qué hora toca cada parte y marca la que va en este momento.
+ */
+export function DetalleRutina({ bloques, turno, ahora }: { bloques: readonly BloqueVisible[]; turno?: { inicio: string; fin: string }; ahora?: string }) {
+  const horas = turno ? partesConHora(bloques, turno) : [];
   return (
     <ol className="flex flex-col gap-3">
       {bloques.map((b, i) => (
-        <li key={i} className="grid grid-cols-[3.75rem_1fr] gap-x-3 text-sm">
+        <li
+          key={i}
+          className={`grid grid-cols-[3.75rem_1fr] gap-x-3 text-sm ${ahora && horas[i] && horas[i].desde <= ahora && ahora < horas[i].hasta ? "-mx-2 rounded-lg bg-white/[0.07] px-2 py-2" : ""}`}
+        >
           <span className="cifras border-r-2 pr-2 text-right leading-tight" style={{ borderColor: COLOR_ENFOQUE[b.tipo] }}>
             <b className="block font-titulos text-xl leading-none">{b.rounds ?? b.minutos}</b>
             <span className="text-xs text-texto-suave">{b.rounds ? (b.rounds === 1 ? "round" : "rounds") : "min"}</span>
@@ -23,6 +31,7 @@ export function DetalleRutina({ bloques }: { bloques: readonly BloqueVisible[] }
           <div className="min-w-0">
             <p className="text-xs font-semibold first-letter:uppercase" style={{ color: b.tipo === "enfriamiento" ? COLOR_ENFOQUE.calentamiento : COLOR_ENFOQUE[b.tipo] }}>
               {TIPO_BLOQUE[b.tipo] ?? b.tipo}
+              {horas[i] && <span className="cifras ml-2 font-normal text-texto-suave">{horas[i].desde}</span>}
             </p>
             <ul>
               {b.elementos.map((e, k) => (
@@ -40,12 +49,29 @@ export function DetalleRutina({ bloques }: { bloques: readonly BloqueVisible[] }
   );
 }
 
+/** Quiénes tienen ese horario. */
+export function Asignados({ nombres }: { nombres: readonly string[] }) {
+  if (nombres.length === 0) return null;
+  return (
+    <ul className="mb-4 flex flex-wrap gap-1.5" aria-label="Clientes de este horario">
+      {nombres.map((n, i) => (
+        <li key={i} className="rounded-full bg-white/[0.07] px-3 py-1 text-sm">
+          {n.split(" ").slice(0, 2).join(" ")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const cuantos = (nombres: readonly string[]) => (nombres.length === 0 ? "sin clientes" : `${nombres.length} ${nombres.length === 1 ? "cliente" : "clientes"}`);
+
 /** Una rutina cerrada en un renglón; se abre al tocarla. */
 export function FilaRutina({
   nombre,
   enfoque,
   minutos,
   nota,
+  destacado,
   abierta = false,
   children,
 }: {
@@ -53,6 +79,8 @@ export function FilaRutina({
   enfoque: string;
   minutos: number;
   nota?: string;
+  /** Lo que se está trabajando en este momento. */
+  destacado?: React.ReactNode;
   abierta?: boolean;
   children: React.ReactNode;
 }) {
@@ -63,6 +91,7 @@ export function FilaRutina({
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{nombre}</span>
           {nota && <span className="cifras block text-xs text-texto-suave">{nota}</span>}
+          {destacado && <span className="mt-1 block text-sm">{destacado}</span>}
         </span>
         <span className="cifras whitespace-nowrap text-xs text-texto-suave">{minutos} min</span>
         <span aria-hidden className="flecha text-[10px] text-texto-suave transition-transform">

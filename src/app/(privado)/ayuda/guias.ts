@@ -122,7 +122,7 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En Mi plan elige una rutina para cada uno de tus turnos y toca Enviar a la administración.",
           "Si te piden cambios, verás el comentario; corrige y vuelve a enviar. Mientras tanto sigue vigente tu plan aprobado anterior.",
           "Si tu plan es fijo, desde el día 25 te preguntamos si lo mantienes: un toque y el mes siguiente queda aprobado.",
-          "En Rutinas está tu calendario del mes: toca un día y ves su rutina, igual que la ven tus clientes y la administración.",
+          "En Rutinas está tu calendario del mes con tus horarios: toca un día y ves, hora por hora, la rutina y qué clientes tienes.",
         ],
       },
       {
@@ -222,6 +222,15 @@ export const AYUDA: SeccionDeAyuda[] = [
         ],
       },
       {
+        titulo: "Supervisar una clase",
+        pasos: [
+          "En Hoy, arriba, está el horario en curso: qué coach da la clase, con qué clientes y en qué parte de su rutina deberían ir.",
+          "Toca otra hora para ver los demás turnos del día, o toca al coach para ver su rutina completa con la hora de cada parte.",
+          "Para otro día, entra a Entrenamiento → Planes de trabajo y toca el día en el calendario.",
+          "Son los clientes que tienen asignado ese horario, no una lista de asistencia.",
+        ],
+      },
+      {
         titulo: "Armar el horario",
         pasos: [
           "Entra a Horario y toca una celda (día y franja).",
@@ -315,7 +324,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Revisar planes de trabajo",
         pasos: [
-          "En Planes ves el estado del plan de cada coach para este mes y el siguiente, y abajo el calendario con la rutina de cada día.",
+          "En Planes ves el estado del plan de cada coach para este mes y el siguiente, y abajo el calendario con los horarios de cada día, su coach y su rutina.",
           "Al revisar solo ves lo que cambió contra el mes anterior; aprueba o pide cambios diciendo qué.",
           "Un plan fijo que el coach mantiene sin cambios se aprueba solo.",
         ],

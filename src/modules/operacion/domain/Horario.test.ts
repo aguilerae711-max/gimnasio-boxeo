@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Fecha } from "@/shared/domain/Fecha";
-import { Horario, listaDeDias } from "./Horario";
+import { Horario, listaDeDias, horaEn, momentoDelTurno, porHorario } from "./Horario";
 import { perfilCliente } from "./Perfiles";
 
 const franjas = [
@@ -34,6 +34,21 @@ describe("Horario", () => {
     expect(horario.diasDe("mike", "f18")).toEqual([1, 3]);
     expect(listaDeDias(horario.diasDe("mike", "f18"))).toBe("Lunes y Miércoles");
     expect(listaDeDias([1, 3, 5])).toBe("Lunes, Miércoles y Viernes");
+  });
+});
+
+describe("varios turnos al día", () => {
+  it("se ordenan por horario y juntan a los coaches que coinciden", () => {
+    const t = (inicio: string, fin: string, coach: string) => ({ inicio, fin, coach });
+    const r = porHorario([t("18:00", "20:00", "Mike"), t("08:00", "10:00", "Chato"), t("18:00", "20:00", "Chato")]);
+    expect(r.map((h) => [h.inicio, h.turnos.map((x) => x.coach)])).toEqual([["08:00", ["Chato"]], ["18:00", ["Mike", "Chato"]]]);
+  });
+
+  it("dice si un turno va, sigue o terminó, con la hora de Juárez", () => {
+    const turno = { inicio: "18:00", fin: "20:00" };
+    expect(["17:59", "18:00", "19:59", "20:00"].map((h) => momentoDelTurno(turno, h))).toEqual(["sigue", "ahora", "ahora", "termino"]);
+    expect(horaEn("America/Ciudad_Juarez", new Date("2026-12-30T01:05:00Z"))).toBe("18:05");
+    expect(horaEn("America/Ciudad_Juarez", new Date("2026-12-30T07:00:00Z"))).toBe("00:00");
   });
 });
 

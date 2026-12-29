@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { nombreEnDia } from "@/modules/biblioteca/domain/Planes";
-import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
+import { NOMBRE_DIA, porHorario } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
-import { DetalleRutina, FilaRutina, type BloqueVisible } from "./DetalleRutina";
+import { Asignados, cuantos, DetalleRutina, FilaRutina, type BloqueVisible } from "./DetalleRutina";
 import { COLOR_ENFOQUE } from "./formato";
 
+/** Horarios que caben en la casilla de un día; si hay más, el último renglón dice cuántos faltan. */
+const MAX_HORARIOS = 3;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const diaSemana = (f: string) => new Date(`${f}T12:00:00Z`).getUTCDay();
 const nombreDelMes = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1];
@@ -19,6 +21,8 @@ interface Turno {
   coachId: string;
   coach: string;
   rutinaId: string | null;
+  /** Solo para coach y administración. */
+  clientes?: string[];
 }
 
 interface Props {
@@ -36,7 +40,7 @@ interface Props {
   editar?: boolean;
 }
 
-/** El mes de un vistazo: cada día con el color de lo que se trabaja; al tocarlo se ve su rutina. */
+/** El mes de un vistazo: cada día con sus horarios y el color de lo que se trabaja; al tocarlo se ve cada horario con su rutina. */
 export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], vence, porCoach = false, editar = false }: Props) {
   const fechas = meses.map(({ mes }) => {
     const primero = Fecha.de(`${mes}-01`);
@@ -54,18 +58,7 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
   const rutina = new Map(rutinas.map((r) => [r.id, r]));
   const hayRutinas = todos.length > 0;
 
-  /** Turnos del día juntos por coach y rutina: si se repite en varios horarios, aparece una vez. */
-  const grupos = (dia: number) => {
-    const g = new Map<string, { coach: string; horas: string[]; rutina: Props["rutinas"][number] | null }>();
-    for (const t of turnos.filter((x) => x.dia === dia)) {
-      const clave = `${t.coachId}:${t.rutinaId}`;
-      const actual = g.get(clave) ?? { coach: t.coach, horas: [], rutina: t.rutinaId ? (rutina.get(t.rutinaId) ?? null) : null };
-      actual.horas.push(`${t.inicio}–${t.fin}`);
-      g.set(clave, actual);
-    }
-    return [...g.values()];
-  };
-  const porDia = new Map(dias.map((d) => [d, grupos(d)]));
+  const porDia = new Map(dias.map((d) => [d, turnos.filter((t) => t.dia === d)]));
 
   const cambiarMes = (i: number) => setElegido(fechas[i].find((f) => f >= hoy) ?? fechas[i][0]);
   const dia = diaSemana(elegido);
@@ -116,11 +109,12 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
           <span key={`h${i}`} />
         ))}
         {fechas[indice].map((f) => {
-          const g = porDia.get(diaSemana(f)) ?? [];
-          const conRutina = g.flatMap((x) => (x.rutina ? [x.rutina] : []));
-          const enfoques = [...new Set(conRutina.map((r) => r.enfoque))];
+          const horarios = porHorario(porDia.get(diaSemana(f)) ?? []);
           const pagado = pagados.some((p) => p.desde <= f && f <= p.hasta);
-          const corto = conRutina.length === 1 ? nombreEnDia(conRutina[0].nombre, diaSemana(f)) : conRutina.length > 1 ? `${conRutina.length} rutinas` : "";
+          const unico = horarios.length === 1 && horarios[0].turnos.length === 1 ? horarios[0].turnos[0] : null;
+          const nombre = unico?.rutinaId ? nombreEnDia(rutina.get(unico.rutinaId)?.nombre ?? "", diaSemana(f)) : "";
+          const visibles = horarios.length > MAX_HORARIOS ? horarios.slice(0, MAX_HORARIOS - 1) : horarios;
+          const descripcion = [nombre, ...horarios.map((h) => h.inicio)].filter(Boolean).join(", ");
           const activo = f === elegido;
           return (
             <button
@@ -128,19 +122,25 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
               type="button"
               aria-pressed={activo}
               aria-current={f === hoy ? "date" : undefined}
-              aria-label={`${NOMBRE_DIA[diaSemana(f)]} ${Number(f.slice(8))}${corto ? `, ${corto}` : ""}${pagado ? ", pagado" : ""}${f === vence ? ", vence tu membresía" : ""}`}
+              aria-label={`${NOMBRE_DIA[diaSemana(f)]} ${Number(f.slice(8))}${descripcion ? `, ${descripcion}` : ""}${pagado ? ", pagado" : ""}${f === vence ? ", vence tu membresía" : ""}`}
               onClick={() => setElegido(f)}
-              className={`flex min-h-13 min-w-0 flex-col items-center justify-between rounded-lg py-1.5 ${pagado ? "bg-[#6fe0a2]/[0.12]" : "bg-white/[0.03]"} ${
+              className={`flex min-h-13 min-w-0 flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 ${pagado ? "bg-[#6fe0a2]/[0.12]" : "bg-white/[0.03]"} ${
                 f < hoy && !activo ? "opacity-45" : ""
               } ${activo ? "ring-2 ring-white" : f === vence ? "ring-2 ring-[#f1d9a8]" : ""}`}
             >
               <span className={`cifras text-sm leading-none ${f === hoy ? "rounded-full bg-acento px-1.5 py-0.5 font-bold text-white" : ""}`}>{Number(f.slice(8))}</span>
-              {corto && <span className="w-full truncate text-center text-[10px] leading-tight tracking-[-0.03em] text-[#c9ccd3]">{corto}</span>}
-              <span className="flex h-1 w-3/4 gap-0.5">
-                {enfoques.map((e) => (
-                  <span key={e} className="h-1 flex-1 rounded-full" style={{ background: COLOR_ENFOQUE[e] }} />
-                ))}
-              </span>
+              {nombre && <span className="w-full truncate text-center text-[10px] leading-tight tracking-[-0.03em] text-[#c9ccd3]">{nombre}</span>}
+              {visibles.map((h) => (
+                <span key={h.inicio + h.fin} className="cifras flex w-full flex-col items-center text-[10px] leading-tight text-[#c9ccd3]">
+                  {h.inicio}
+                  <span className="mt-0.5 flex h-[3px] w-3/4 gap-0.5">
+                    {[...new Set(h.turnos.map((x) => (x.rutinaId ? rutina.get(x.rutinaId)?.enfoque : undefined)))].map((e) => (
+                      <span key={e ?? "sin"} className="h-full flex-1 rounded-full" style={{ background: e ? COLOR_ENFOQUE[e] : "rgb(255 255 255 / 0.12)" }} />
+                    ))}
+                  </span>
+                </span>
+              ))}
+              {horarios.length > visibles.length && <span className="cifras text-[10px] leading-tight text-texto-suave">+{horarios.length - visibles.length}</span>}
             </button>
           );
         })}
@@ -166,36 +166,47 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
             {NOMBRE_DIA[dia]} {Number(elegido.slice(8))}
           </p>
           {delDia.length === 0 && <p className="py-2 text-sm text-texto-suave">Sin clase este día.</p>}
-          <ul className="divide-y divide-borde">
-            {delDia.map((g, i) => {
-              const nota = [porCoach ? `Coach ${g.coach}` : "", g.horas.join(", ")].filter(Boolean).join(" · ");
-              return (
-                <li key={`${elegido}-${coach}-${i}`}>
-                  {g.rutina ? (
-                    <FilaRutina
-                      nombre={nombreEnDia(g.rutina.nombre, dia)}
-                      enfoque={g.rutina.enfoque}
-                      minutos={g.rutina.bloques.reduce((s, b) => s + b.minutos, 0)}
-                      nota={nota}
-                      abierta={delDia.length === 1}
-                    >
-                      <DetalleRutina bloques={g.rutina.bloques} />
-                      {editar && (
-                        <Link href={`/coach/rutinas?editar=${g.rutina.id}`} className="mt-3 inline-block text-sm">
-                          Editar rutina
-                        </Link>
+          {porHorario(delDia).map((h) => (
+            <div key={`${elegido}-${coach}-${h.inicio}-${h.fin}`} className="mt-3">
+              <h3 className="cifras font-titulos text-2xl font-bold leading-none">
+                {h.inicio}
+                <span className="text-base text-texto-suave">–{h.fin}</span>
+              </h3>
+              <ul className="divide-y divide-borde">
+                {h.turnos.map((x) => {
+                  const r = x.rutinaId ? rutina.get(x.rutinaId) : undefined;
+                  const nota = [porCoach ? `Coach ${x.coach}` : "", x.clientes ? cuantos(x.clientes) : ""].filter(Boolean).join(" · ");
+                  return (
+                    <li key={x.coachId}>
+                      {r ? (
+                        <FilaRutina
+                          nombre={nombreEnDia(r.nombre, dia)}
+                          enfoque={r.enfoque}
+                          minutos={r.bloques.reduce((s, b) => s + b.minutos, 0)}
+                          nota={nota}
+                          abierta={delDia.length === 1}
+                        >
+                          <Asignados nombres={x.clientes ?? []} />
+                          <DetalleRutina bloques={r.bloques} />
+                          {editar && (
+                            <Link href={`/coach/rutinas?editar=${r.id}`} className="mt-3 inline-block text-sm">
+                              Editar rutina
+                            </Link>
+                          )}
+                        </FilaRutina>
+                      ) : (
+                        <div className="py-3 text-sm">
+                          <p className="text-texto-suave">Sin rutina todavía</p>
+                          {nota && <p className="cifras mb-2 text-xs text-texto-suave">{nota}</p>}
+                          <Asignados nombres={x.clientes ?? []} />
+                        </div>
                       )}
-                    </FilaRutina>
-                  ) : (
-                    <p className="py-3 text-sm">
-                      <span className="text-texto-suave">Sin rutina todavía</span>
-                      <span className="cifras block text-xs text-texto-suave">{nota}</span>
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
     </div>

@@ -5,6 +5,29 @@ export const NOMBRE_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves",
 /** Lugar del día en la semana: el lunes es 0 y el domingo 6. */
 export const ordenEnSemana = (dia: number) => (dia + 6) % 7;
 
+export const aMinutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
+export const aHora = (minutos: number) => `${String(Math.floor(minutos / 60) % 24).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+
+/** "18:25" en la zona del gimnasio. */
+export const horaEn = (zonaHoraria: string, ahora: Date) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: zonaHoraria, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ahora);
+
+export function momentoDelTurno(t: { inicio: string; fin: string }, ahora: string): "ahora" | "sigue" | "termino" {
+  return ahora < t.inicio ? "sigue" : ahora < t.fin ? "ahora" : "termino";
+}
+
+/** Los turnos de un día por horario, de la mañana a la noche; en cada uno, los coaches que lo dan. */
+export function porHorario<T extends { inicio: string; fin: string }>(turnos: readonly T[]): { inicio: string; fin: string; turnos: T[] }[] {
+  const g = new Map<string, { inicio: string; fin: string; turnos: T[] }>();
+  for (const t of turnos) {
+    const clave = `${t.inicio}-${t.fin}`;
+    const actual = g.get(clave) ?? { inicio: t.inicio, fin: t.fin, turnos: [] };
+    actual.turnos.push(t);
+    g.set(clave, actual);
+  }
+  return [...g.values()].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
+}
+
 export interface Franja {
   id: string;
   inicio: string; // "08:00"
@@ -54,10 +77,10 @@ export class Horario {
   }
 
   turnosDe(coachId: string): AsignacionDeTurno[] {
-    const orden = new Map(this.franjas.map((f, i) => [f.id, i]));
+    const inicio = (t: AsignacionDeTurno) => this.franja(t.franjaId)?.inicio ?? "";
     return this.asignaciones
       .filter((a) => a.coachId === coachId)
-      .sort((a, b) => ordenEnSemana(a.diaSemana) - ordenEnSemana(b.diaSemana) || (orden.get(a.franjaId) ?? 0) - (orden.get(b.franjaId) ?? 0));
+      .sort((a, b) => ordenEnSemana(a.diaSemana) - ordenEnSemana(b.diaSemana) || inicio(a).localeCompare(inicio(b)));
   }
 
   franja(franjaId: string): Franja | undefined {

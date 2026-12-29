@@ -14,7 +14,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const mes = (await searchParams).mes === siguiente ? siguiente : hoy.mes;
   const [planes, calendario] = await Promise.all([
     casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria).consultas.planesDelMes(sesion.gimnasioId, mes),
-    datosCalendario(sesion, { meses: [mes] }),
+    datosCalendario(sesion, { meses: [mes], conClientes: true }),
   ]);
 
   return (

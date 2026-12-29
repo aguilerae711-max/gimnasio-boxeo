@@ -4,6 +4,7 @@ import { tokensAleatorios } from "@/modules/acceso/infrastructure/AccesoPostgres
 import { CancelarLlave, ConsultarSeguimiento, CrearLlave } from "@/modules/seguimiento/application/Conexion";
 import { SeguimientoPostgres } from "@/modules/seguimiento/infrastructure/SeguimientoPostgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
+import { Fecha } from "@/shared/domain/Fecha";
 import { AuditoriaPostgres, autorizacionConPermisos, idsAleatorios } from "@/shared/infrastructure/comunes";
 import { servidorDePrueba } from "./pgliteDePrueba";
 
@@ -75,7 +76,7 @@ describe("conexión de solo lectura", () => {
 
   it("dice qué permite, sin datos del gimnasio", async () => {
     const r = await casos().consultar.estado(con(llave), "9.9.9");
-    expect(r).toEqual({ conectado: true, contrato: "v1", versionApp: "9.9.9", llaveVence: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), entradas: [{ ruta: "/api/v1/seguimiento/resumen", metodo: "GET" }] });
+    expect(r).toEqual({ conectado: true, contrato: "v1", versionApp: "9.9.9", llaveVence: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), entradas: [{ ruta: "/api/v1/seguimiento/resumen", metodo: "GET" }, { ruta: "/api/v1/seguimiento/horario", metodo: "GET" }] });
   });
 
   it("entrega el resumen de ayer sin nombres, contactos ni importes", async () => {
@@ -86,6 +87,47 @@ describe("conexión de solo lectura", () => {
     expect(mike.promedioPilares).toEqual({ fuerza: null, velocidad: null, resistencia: null, estrategia: 7 });
     expect(mike.avancePilares?.estrategia).toBe(2);
     expect(JSON.stringify(r)).not.toMatch(/Secreto|Apellido|correo|5599887766|98765|49382/);
+  });
+
+  it("entrega el horario de un día con varios turnos: coach, cuántos y su rutina por horas, sin nombres de clientes", async () => {
+    await enGym(async (tx) => {
+      // Mike da dos turnos los lunes; sus cinco clientes van al de la tarde.
+      const [coach] = await tx<{ id: string }[]>`SELECT id FROM coach WHERE usuario_id = ${MIKE}`;
+      const franjas = await tx<{ id: string }[]>`SELECT id FROM franja_horaria WHERE gimnasio_id = ${GIMNASIO} AND activa ORDER BY orden`;
+      const [temprano, tarde] = [franjas[0].id, franjas.at(-1)!.id];
+      for (const f of [tarde, temprano]) {
+        await tx`
+          INSERT INTO asignacion_horario (id, gimnasio_id, coach_id, franja_id, dia_semana, creado_por)
+          SELECT ${idsAleatorios.nuevo()}, ${GIMNASIO}, ${coach.id}, ${f}, 1, ${SISTEMA}
+          WHERE NOT EXISTS (SELECT 1 FROM asignacion_horario WHERE coach_id = ${coach.id} AND franja_id = ${f} AND dia_semana = 1 AND hasta IS NULL)`;
+      }
+      await tx`UPDATE asignacion_coach_cliente SET franja_id = ${tarde} WHERE coach_id = ${coach.id} AND hasta IS NULL`;
+      const [rutina, bloque, plan] = [idsAleatorios.nuevo(), idsAleatorios.nuevo(), idsAleatorios.nuevo()];
+      await tx`INSERT INTO rutina (id, gimnasio_id, coach_id, nombre) VALUES (${rutina}, ${GIMNASIO}, ${coach.id}, 'Lunes · Prueba')`;
+      await tx`INSERT INTO rutina_bloque (id, rutina_id, gimnasio_id, orden, tipo, minutos, descripcion) VALUES (${bloque}, ${rutina}, ${GIMNASIO}, 1, 'fuerza', 30, 'Cuidar a Secreto')`;
+      await tx`INSERT INTO plan_trabajo (id, gimnasio_id, coach_id, mes, estado) VALUES (${plan}, ${GIMNASIO}, ${coach.id}, to_char(now() AT TIME ZONE 'America/Ciudad_Juarez', 'YYYY-MM'), 'aprobado')
+               ON CONFLICT DO NOTHING`;
+      await tx`
+        INSERT INTO plan_turno (plan_id, gimnasio_id, dia_semana, franja_id, rutina_id)
+        SELECT id, ${GIMNASIO}, 1, ${tarde}, ${rutina} FROM plan_trabajo WHERE coach_id = ${coach.id} AND estado = 'aprobado' ORDER BY mes DESC LIMIT 1
+        ON CONFLICT (plan_id, dia_semana, franja_id) DO UPDATE SET rutina_id = EXCLUDED.rutina_id`;
+    });
+    const hoy = Fecha.hoyEn("America/Ciudad_Juarez", ahora);
+    const lunes = Array.from({ length: 7 }, (_, i) => hoy.sumarDias(i)).find((f) => new Date(`${f.valor}T12:00:00Z`).getUTCDay() === 1)!;
+    const c = casos().consultar;
+    const r = await c.horario(con(llave), lunes.valor);
+    const mike = r.turnos.filter((t) => t.coach === "Mike");
+    expect(r).toMatchObject({ contrato: "v1", fecha: lunes.valor, dia: "lunes", abre: true });
+    expect(mike.length).toBeGreaterThanOrEqual(2);
+    expect(r.turnos.map((t) => t.inicio)).toEqual(r.turnos.map((t) => t.inicio).sort());
+    const tarde = mike.at(-1)!;
+    expect(tarde).toMatchObject({ clientesAsignados: 5, rutina: "Prueba", partes: [{ desde: tarde.inicio, pilar: "fuerza", rounds: null, ejercicios: [] }] });
+    expect(mike[0].clientesAsignados).toBe(0);
+    expect(JSON.stringify(r)).not.toMatch(/Secreto|Apellido|correo|5599887766|98765/);
+    expect((await c.horario(con(llave), null)).fecha).toBe(hoy.valor);
+    for (const f of [hoy.sumarDias(-1).valor, hoy.sumarDias(32).valor, "mañana"]) await expect(c.horario(con(llave), f)).rejects.toMatchObject({ estado: 400, codigo: "fecha_invalida" });
+    await expect(c.horario(null, null)).rejects.toMatchObject({ estado: 401 });
+    expect(await new SeguimientoPostgres(sql).horarioDel("00000000-0000-4000-8000-000000000999", lunes.valor)).toEqual({ abre: false, turnos: [] });
   });
 
   it("rechaza sin llave, con otra llave, fechas malas, de hoy o muy viejas", async () => {

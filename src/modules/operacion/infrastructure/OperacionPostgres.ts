@@ -164,6 +164,16 @@ export class ConsultasOperacion {
       ORDER BY u.nombre`);
   }
 
+  /** Quiénes tienen asignado cada horario con cada coach. Es su horario, no una lista de asistencia. */
+  clientesPorTurno(gimnasioId: string, coachId: string | null) {
+    return enGimnasio(this.sql, gimnasioId, (tx) => tx<{ coachId: string; franjaId: string; nombre: string }[]>`
+      SELECT cl.coach_id AS "coachId", a.franja_id AS "franjaId", u.nombre
+      FROM cliente cl JOIN usuario u ON u.id = cl.usuario_id
+      JOIN asignacion_coach_cliente a ON a.cliente_id = cl.id AND a.hasta IS NULL AND a.franja_id IS NOT NULL
+      WHERE cl.gimnasio_id = ${gimnasioId} AND cl.estado = 'activo' ${coachId ? tx`AND cl.coach_id = ${coachId}` : tx``}
+      ORDER BY u.nombre`);
+  }
+
   clienteDelUsuario(gimnasioId: string, usuarioId: string) {
     return enGimnasio(this.sql, gimnasioId, async (tx) => {
       const [f] = await tx<{ clienteId: string; coachId: string; coach: string; franjaId: string | null }[]>`

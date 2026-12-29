@@ -1,0 +1,30 @@
+{
+  "contrato": "v1",
+  "fecha": "2027-03-31",
+  "dia": "miércoles",
+  "generadoEn": "2027-04-01T00:20:00Z",
+  "zonaHoraria": "America/Ciudad_Juarez",
+  "abre": true,
+  "turnos": [
+    {
+      "inicio": "08:00",
+      "fin": "10:00",
+      "coach": "Coach B",
+      "clientesAsignados": 0,
+      "rutina": null,
+      "partes": []
+    },
+    {
+      "inicio": "18:00",
+      "fin": "20:00",
+      "coach": "Coach A",
+      "clientesAsignados": 5,
+      "rutina": "Resistencia",
+      "partes": [
+        { "desde": "18:00", "hasta": "18:20", "pilar": "calentamiento", "rounds": null, "ejercicios": ["Trote", "Movilidad articular"] },
+        { "desde": "18:20", "hasta": "19:50", "pilar": "resistencia", "rounds": 10, "ejercicios": ["Costal"] },
+        { "desde": "19:50", "hasta": "20:00", "pilar": "enfriamiento", "rounds": null, "ejercicios": [] }
+      ]
+    }
+  ]
+}

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
+import { horaEn } from "@/modules/operacion/domain/Horario";
 import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeBiblioteca, casosDeClientes, casosDePagos, casosDePesajes, casosDeSolicitudes, casosDeSolicitudesCoach, casosDeSparring } from "../../_servidor/contenedor";
+import { datosCalendario } from "../../_servidor/calendario";
 import { direccionPublica, requerirSesion } from "../../_servidor/sesion";
 import { BOTON_WHATSAPP, fechaCorta, nombreMes, pesos, textoVencimiento, whatsapp } from "../../_ui/formato";
 import { BOTON, Desplegable, Filas, Tarjeta, Titulo } from "../../_ui/piezas";
 import { Formulario } from "../../_ui/Formulario";
+import { Supervision } from "../../_ui/Supervision";
 import { recibirPermiso } from "../sparring/acciones";
 import { atenderSolicitud, descartarSolicitudCoach, revisarCliente } from "./acciones";
 import { AprobarCoach } from "./AprobarCoach";
@@ -14,7 +17,7 @@ import { AprobarCoach } from "./AprobarCoach";
 const conSigno = (kg: number) => `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${Math.abs(kg).toFixed(1)} kg`;
 
 
-/** "Hoy" de la administración: solo lo que hay que atender. Lo que está al día no aparece. */
+/** "Hoy" de la administración: quién está en clase y solo lo que hay que atender. Lo que está al día no aparece. */
 export default async function Hoy() {
   const sesion = await requerirSesion("cliente.aprobar");
   const tiene = (p: string) => sesion.permisos.includes(p);
@@ -22,7 +25,8 @@ export default async function Hoy() {
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const pagos = casosDePagos(sesion.permisos, sesion.zonaHoraria);
   const biblioteca = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
-  const [sparring, registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso] = await Promise.all([
+  const [calendario, sparring, registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso] = await Promise.all([
+    datosCalendario(sesion, { meses: [hoy.mes], conClientes: true }),
     casosDeSparring(sesion.permisos).consultas.lista(sesion.gimnasioId),
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId, "pendiente"),
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId, "activo"),
@@ -55,9 +59,18 @@ export default async function Hoy() {
   const permisosPorRecibir = sparring.filter((p) => p.conPermiso && !p.recibido);
   const total = permisosPorRecibir.length + registros.length + solicitudes.length + agendadas.length + aspirantes.length + porConfirmar.length + planesPorRevisar.length + porVencer.length;
 
+  const diaDeHoy = new Date(`${hoy.valor}T12:00:00Z`).getUTCDay();
+  const turnosDeHoy = calendario.dias.includes(diaDeHoy) ? calendario.meses[0].turnos.filter((t) => t.dia === diaDeHoy) : [];
+
   return (
     <>
       <Titulo antetitulo={`Hola, ${sesion.nombre.split(" ")[0]}`}>Hoy</Titulo>
+
+      {turnosDeHoy.length > 0 && (
+        <Tarjeta>
+          <Supervision hoy={hoy.valor} hora={horaEn(sesion.zonaHoraria, new Date())} zonaHoraria={sesion.zonaHoraria} turnos={turnosDeHoy} rutinas={calendario.rutinas} />
+        </Tarjeta>
+      )}
 
       {total === 0 && (
         <Tarjeta>

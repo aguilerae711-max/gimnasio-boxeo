@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { claveTurno, nombreEnDia, planVigente } from "@/modules/biblioteca/domain/Planes";
-import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
+import { horaEn, momentoDelTurno, NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
 import { casosDeAcceso, casosDeBiblioteca, casosDeOperacion, casosDePagos, casosDeSparring } from "../../_servidor/contenedor";
@@ -59,6 +59,7 @@ export default async function HoyCoach() {
   const activos = clientes.filter((c) => c.estado === "activo").length;
   const sinFranja = clientes.filter((c) => !c.franjaId);
 
+  const horaActual = horaEn(sesion.zonaHoraria, new Date());
   const deHoy = turnos.filter((t) => t.diaSemana === hoy);
   // Si hoy no hay turno, el siguiente de la semana.
   const proximo = deHoy.length === 0 ? [...turnos].sort((a, b) => ((a.diaSemana - hoy + 7) % 7) - ((b.diaSemana - hoy + 7) % 7))[0] : null;
@@ -87,15 +88,18 @@ export default async function HoyCoach() {
             )}
           </>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col divide-y divide-borde">
             {deHoy.map((t) => {
               const franja = horario.franja(t.franjaId)!;
               const enTurno = clientes.filter((c) => c.franjaId === t.franjaId && c.estado === "activo");
               const rutina = rutinaDe(t);
+              const momento = momentoDelTurno(franja, horaActual);
               return (
-                <div key={t.id}>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8f97]">Tu turno de hoy</p>
-                  <p className="cifras font-titulos text-5xl font-extrabold leading-none">
+                <div key={t.id} className="py-4 first:pt-0 last:pb-0">
+                  {(deHoy.length === 1 || momento === "ahora") && (
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8f97]">{momento === "ahora" ? "Ahora" : "Tu turno de hoy"}</p>
+                  )}
+                  <p className={`cifras font-titulos ${deHoy.length === 1 ? "text-5xl" : "text-3xl"} font-extrabold leading-none`}>
                     {franja.inicio}
                     <span className="text-2xl text-texto-suave">–{franja.fin}</span>
                   </p>
@@ -165,26 +169,35 @@ export default async function HoyCoach() {
           <Vacio>Aún no tienes turnos. La administración te los asigna en el horario.</Vacio>
         ) : (
           <Filas>
-            {turnos.map((t) => {
-              const franja = horario.franja(t.franjaId)!;
-              const enTurno = clientes.filter((c) => c.franjaId === t.franjaId);
-              const rutina = rutinaDe(t);
-              return (
-                <li key={t.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold">
-                      {NOMBRE_DIA[t.diaSemana]} · {franja.inicio}–{franja.fin}
-                      {t.diaSemana === hoy && <span className="ml-2 rounded-full bg-acento px-2 py-0.5 text-xs text-white">Hoy</span>}
-                    </p>
-                    <p className="truncate text-sm text-texto-suave">{rutina ? `Rutina: ${nombreEnDia(rutina, t.diaSemana)}` : "Sin rutina asignada"}</p>
-                  </div>
-                  <span className="cifras whitespace-nowrap text-sm text-texto-suave">
-                    {enTurno.length}
-                    {t.cupoMax ? ` / ${t.cupoMax}` : ""}
-                  </span>
-                </li>
-              );
-            })}
+            {[...new Set(turnos.map((t) => t.diaSemana))].map((d) => (
+              <li key={d} className="py-3">
+                <p className="font-semibold">
+                  {NOMBRE_DIA[d]}
+                  {d === hoy && <span className="ml-2 rounded-full bg-acento px-2 py-0.5 text-xs text-white">Hoy</span>}
+                </p>
+                <ul>
+                  {turnos
+                    .filter((t) => t.diaSemana === d)
+                    .map((t) => {
+                      const franja = horario.franja(t.franjaId)!;
+                      const enTurno = clientes.filter((c) => c.franjaId === t.franjaId && c.estado === "activo").length;
+                      const rutina = rutinaDe(t);
+                      return (
+                        <li key={t.id} className="flex items-baseline gap-3 pt-1 text-sm">
+                          <span className="cifras whitespace-nowrap">
+                            {franja.inicio}–{franja.fin}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-texto-suave">{rutina ? nombreEnDia(rutina, d) : "Sin rutina"}</span>
+                          <span className="cifras whitespace-nowrap text-texto-suave">
+                            {enTurno}
+                            {t.cupoMax ? ` / ${t.cupoMax}` : ""} {enTurno === 1 && !t.cupoMax ? "cliente" : "clientes"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </li>
+            ))}
           </Filas>
         )}
       </Desplegable>

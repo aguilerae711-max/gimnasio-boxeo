@@ -1,4 +1,4 @@
-import { NOMBRE_DIA, ordenEnSemana } from "@/modules/operacion/domain/Horario";
+import { aHora, aMinutos, NOMBRE_DIA, ordenEnSemana } from "@/modules/operacion/domain/Horario";
 import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
 
 export const DURACION_TURNO_MIN = 120;
@@ -89,6 +89,17 @@ export function siguienteEstado(actual: EstadoPlan, accion: "editar" | "enviar" 
 export function planVigente<T extends { mes: string; estado: EstadoPlan }>(planes: readonly T[], mes: string): T | null {
   const aprobados = planes.filter((p) => p.estado === "aprobado" && p.mes <= mes).sort((a, b) => b.mes.localeCompare(a.mes));
   return aprobados[0] ?? null;
+}
+
+/** A qué hora empieza y termina cada parte de la rutina si el turno arranca a tiempo; nunca pasa del fin del turno. */
+export function partesConHora<B extends { minutos: number }>(bloques: readonly B[], turno: { inicio: string; fin: string }): (B & { desde: string; hasta: string })[] {
+  const fin = aMinutos(turno.fin);
+  let m = aMinutos(turno.inicio);
+  return bloques.flatMap((b) => {
+    const desde = m;
+    m = Math.min(fin, m + b.minutos);
+    return m > desde ? [{ ...b, desde: aHora(desde), hasta: aHora(m) }] : [];
+  });
 }
 
 /** Pilar al que la rutina dedica más minutos, sin contar calentamiento ni enfriamiento. */
