@@ -19,7 +19,8 @@ import { servidorDePrueba } from "./pgliteDePrueba";
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
 const admin = { usuarioId: IVAN, gimnasioId: GIMNASIO };
-const reloj = { ahora: () => new Date("2026-11-20T18:00:00Z") };
+// Reloj real: la vigencia de la sesión se compara con el now() de la base.
+const reloj = { ahora: () => new Date() };
 
 describe("equipo con usuario corto en Postgres", () => {
   let sql: postgres.Sql;

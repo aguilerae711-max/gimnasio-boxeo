@@ -27,7 +27,10 @@ import { servidorDePrueba } from "./pgliteDePrueba";
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
 const MIKE = "00000000-0000-4000-8000-000000000202";
-const reloj = { ahora: () => new Date("2026-11-02T16:00:00Z") };
+// Reloj real para el acceso: la vigencia de la sesión se compara con el now() de la base.
+const reloj = { ahora: () => new Date() };
+// Reloj fijo para la comisión: se programa desde noviembre para diciembre.
+const relojDeNoviembre = { ahora: () => new Date("2026-11-02T16:00:00Z") };
 
 /** El flujo real contra Postgres: lo que hará la app en Neon. */
 describe("repositorios en Postgres", () => {
@@ -131,7 +134,7 @@ describe("repositorios en Postgres", () => {
       repo,
       autorizacionConPermisos(["comision.cambiar"]),
       new AuditoriaPostgres(sql),
-      reloj,
+      relojDeNoviembre,
       idsAleatorios,
       "America/Mexico_City",
     ).ejecutar({ usuarioId: IVAN, gimnasioId: GIMNASIO }, { coachId: mike.id, porcentaje: 55, vigenteDesde: "2026-12-01", motivo: "Grupo avanzado" });

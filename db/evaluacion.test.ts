@@ -169,6 +169,8 @@ describe("evaluación por pilares en Postgres", () => {
     await expect(new ReiniciarPuntoDePartida(d(["evaluacion.realizar"])).ejecutar(admin, ana, "Regreso tras lesión")).rejects.toThrow(/evaluación abierta/);
     await new AnularEvaluacion(d(["evaluacion.realizar"])).ejecutar(admin, abierta!.id, "No se terminó");
     await expect(new ReiniciarPuntoDePartida(d(["evaluacion.realizar"])).ejecutar(admin, ana, " ")).rejects.toThrow(/motivo/);
+    // La base pone iniciada_en con su now(); aquí se lleva a la fecha simulada de cada evaluación, antes del reinicio.
+    await enGimnasio(sql, GIMNASIO, (tx) => tx`UPDATE sesion_evaluacion SET iniciada_en = (periodo || '-08')::timestamptz WHERE cliente_id = ${ana}`);
     await new ReiniciarPuntoDePartida(d(["evaluacion.realizar"])).ejecutar(admin, ana, "Regreso tras lesión de hombro");
 
     ahora = new Date("2027-01-12T18:00:00Z");

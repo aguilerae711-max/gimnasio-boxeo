@@ -15,6 +15,9 @@ const IVAN = "00000000-0000-4000-8000-000000000201";
 const MIKE = "00000000-0000-4000-8000-000000000202";
 const admin = { usuarioId: IVAN, gimnasioId: GIMNASIO };
 
+// Eventos siempre por venir: la base oculta los que ya pasaron según su now().
+const enOchoDias = () => new Date(Date.now() + 8 * 86_400_000);
+
 describe("novedades en Postgres", () => {
   let sql: postgres.Sql;
   let cerrar: () => Promise<void>;
@@ -68,7 +71,7 @@ describe("novedades en Postgres", () => {
     const publicar = new Publicar(d(["novedades.publicar"]));
     await publicar.ejecutar(admin, pub({ titulo: "Junta de coaches", audiencia: "coaches" }));
     await publicar.ejecutar(admin, pub({ titulo: "Nuevo horario de sábado", audiencia: "clientes", fijada: true }));
-    await publicar.ejecutar(admin, pub({ titulo: "Clase de prueba gratis", audiencia: "publico", tipo: "dia_prueba", inicio: new Date("2026-11-28T15:00:00Z") }));
+    await publicar.ejecutar(admin, pub({ titulo: "Clase de prueba gratis", audiencia: "publico", tipo: "dia_prueba", inicio: enOchoDias() }));
     const deCliente = (await consultas.feed(GIMNASIO, "cliente", ana.usuarioId)).map((p) => p.titulo);
     const deCoach = (await consultas.feed(GIMNASIO, "coach", MIKE)).map((p) => p.titulo);
     expect(deCliente).toEqual(["Nuevo horario de sábado", "Clase de prueba gratis"]);
@@ -87,7 +90,7 @@ describe("novedades en Postgres", () => {
   it("sparring con cupo 1: Ana se inscribe, Beto ya no alcanza; si Ana cancela, hay lugar", async () => {
     sparring = await new Publicar(d(["novedades.publicar"])).ejecutar(
       admin,
-      pub({ tipo: "sparring", titulo: "Sparring del sábado", audiencia: "clientes", inicio: new Date("2026-11-28T16:00:00Z"), requiereInscripcion: true, cupo: 1 }),
+      pub({ tipo: "sparring", titulo: "Sparring del sábado", audiencia: "clientes", inicio: enOchoDias(), requiereInscripcion: true, cupo: 1 }),
     );
     const inscribirse = new Inscribirse(d([]));
     await inscribirse.ejecutar({ usuarioId: ana.usuarioId, gimnasioId: GIMNASIO }, "cliente", sparring);
