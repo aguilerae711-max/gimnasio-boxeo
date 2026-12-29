@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.20.1] - 2026-12-29 · Actualización de seguridad
+
+### Corregido
+
+- Se actualizó Next.js (la base con la que está hecha la app) de 15.5.4 a 15.5.31, que cierra una vulnerabilidad crítica conocida y otras de menor gravedad. Las pantallas y funciones no cambian.
+- También se actualizaron otras piezas internas con avisos de seguridad. Lo que llega a producción queda sin vulnerabilidades conocidas a esta fecha.
+- Las pruebas automáticas ya no dependen de la fecha en que se corren.
+
 ## [0.20.0] - 2026-11-15 · Destacados (solo administración)
 
 ### Agregado
