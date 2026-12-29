@@ -63,7 +63,10 @@ describe("equipo con usuario corto en Postgres", () => {
   });
 
   it("Iván se pone usuario corto y entra con él o con su correo", async () => {
-    await activar(IVAN, { correo: "ivan@gym.mx", usuario: "", clave: "jab cruzado gancho" });
+    // Es la cuenta del sistema: su enlace no sale de la app, sino del comando acceso:enlace.
+    const enlaces = new EnlacesPostgres(sql);
+    await enlaces.crear({ huella: tokensAleatorios.huella("del-comando"), usuarioId: IVAN, proposito: "activar", expiraEn: new Date(Date.now() + 60_000), creadoPor: null });
+    await new UsarEnlaceDeAcceso(cuentas, enlaces, sesiones, argon2id, tokensAleatorios, reloj).ejecutar("del-comando", { correo: "ivan@gym.mx", usuario: "", clave: "jab cruzado gancho" });
     await new CambiarMiUsuario({ cuentas, auditoria: new AuditoriaPostgres(sql) }).ejecutar(admin, "ivan");
     await expect(entrar().ejecutar("ivan", "jab cruzado gancho")).resolves.toMatchObject({ usuarioId: IVAN });
     await expect(entrar().ejecutar("IVAN@gym.mx", "jab cruzado gancho")).resolves.toMatchObject({ usuarioId: IVAN });

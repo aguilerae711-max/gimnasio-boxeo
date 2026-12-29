@@ -22,7 +22,7 @@ import { Dinero } from "@/shared/domain/Dinero";
 import { Fecha } from "@/shared/domain/Fecha";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import { AuditoriaPostgres, autorizacionConPermisos, idsAleatorios } from "@/shared/infrastructure/comunes";
-import { servidorDePrueba } from "./pgliteDePrueba";
+import { cifradorDePrueba, servidorDePrueba } from "./pgliteDePrueba";
 
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
@@ -76,7 +76,13 @@ describe("repositorios en Postgres", () => {
   }
 
   it("Iván activa su cuenta, entra y su sesión trae sus roles y el gimnasio", async () => {
-    await activar(IVAN, "ivan@gym.mx", "jab cruzado gancho");
+    // Es la cuenta del sistema: su enlace no sale de la app, sino del comando acceso:enlace.
+    const enlaces = new EnlacesPostgres(sql);
+    await enlaces.crear({ huella: tokensAleatorios.huella("del-comando"), usuarioId: IVAN, proposito: "activar", expiraEn: new Date(Date.now() + 60_000), creadoPor: null });
+    await new UsarEnlaceDeAcceso(new CuentasPostgres(sql), enlaces, sesiones, argon2id, tokensAleatorios, reloj).ejecutar("del-comando", {
+      correo: "ivan@gym.mx",
+      clave: "jab cruzado gancho",
+    });
     const { token } = await entrar.ejecutar("ivan@gym.mx", "jab cruzado gancho");
     const contexto = await sesiones.contexto(tokensAleatorios.huella(token));
     expect(contexto).toMatchObject({ nombre: "Iván", gimnasioId: GIMNASIO, zonaHoraria: "America/Mexico_City" });
@@ -102,13 +108,13 @@ describe("repositorios en Postgres", () => {
     expect(coaches.every((c) => /^[a-z]+-[0-9a-f]{4}$/.test(c.codigo))).toBe(true);
     const mike = coaches.find((c) => c.apodo === "Mike")!;
 
-    const { clienteId } = await new RegistrarCliente(clientes, argon2id, idsAleatorios, reloj).ejecutar({
+    const { clienteId } = await new RegistrarCliente(clientes, argon2id, idsAleatorios, reloj, cifradorDePrueba).ejecutar({
       codigoCoach: mike.codigo,
       nombre: "Ana López",
       correo: "ana@correo.mx",
       telefono: "5512345678",
       clave: "mi clave de boxeo",
-      aceptaReglamento: true,
+      aceptaReglamento: true, aceptaPrivacidad: true, fechaNacimiento: "1998-05-20",
       sexo: "F",
     });
     const consultas = new ConsultasClientes(sql);

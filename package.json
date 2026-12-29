@@ -1,6 +1,6 @@
 {
   "name": "gimnasio-boxeo",
-  "version": "0.20.2",
+  "version": "0.21.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -16,6 +16,7 @@
     "publicar": "node --env-file-if-exists=.env.local scripts/publicar.mjs",
     "seguridad:permisos": "node scripts/permisos-app.mjs",
     "seguridad:configurar": "node --env-file-if-exists=.env.local scripts/seguridad-configurar.mjs",
+    "respaldo:actualizar": "node scripts/respaldo-actualizar.mjs",
     "db:rol-app": "node --env-file-if-exists=.env.local scripts/rol-app.mjs"
   },
   "dependencies": {

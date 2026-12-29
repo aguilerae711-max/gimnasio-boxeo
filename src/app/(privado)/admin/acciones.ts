@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { casosDeAcceso, casosDeClientes, casosDeComisiones, casosDeSolicitudes, casosDeSolicitudesCoach } from "../../_servidor/contenedor";
+import { casosDeAcceso, casosDeBajas, casosDeClientes, casosDeComisiones, casosDeSolicitudes, casosDeSolicitudesCoach } from "../../_servidor/contenedor";
 import { direccionPublica, mensajeDeError, requerirSesion, type EstadoFormulario } from "../../_servidor/sesion";
 
 const texto = (datos: FormData, campo: string) => String(datos.get(campo) ?? "");
@@ -46,6 +46,36 @@ export async function agregarAlEquipo(_: EstadoEnlace, datos: FormData): Promise
   } catch (e) {
     return { error: mensajeDeError(e), valores: { nombre, usuario: texto(datos, "usuario") } };
   }
+}
+
+const rolDeEquipo = (datos: FormData) => (texto(datos, "rol") === "admin" ? "admin" : "coach");
+
+export async function darDeBajaDelEquipo(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion("equipo.agregar");
+  const motivo = texto(datos, "motivo");
+  try {
+    await casosDeBajas(sesion.permisos).bajaDelEquipo.ejecutar(actor(sesion), {
+      usuarioId: texto(datos, "usuarioId"),
+      rol: rolDeEquipo(datos),
+      clientesPasanA: texto(datos, "clientesPasanA") || null,
+      motivo,
+    });
+  } catch (e) {
+    return { error: mensajeDeError(e), valores: { motivo } };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: "Baja registrada." };
+}
+
+export async function reactivarEnEquipo(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion("equipo.agregar");
+  try {
+    await casosDeBajas(sesion.permisos).reactivarEnEquipo.ejecutar(actor(sesion), { usuarioId: texto(datos, "usuarioId"), rol: rolDeEquipo(datos) });
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: "Ya puede entrar de nuevo." };
 }
 
 export async function aprobarSolicitudCoach(_: EstadoEnlace, datos: FormData): Promise<EstadoEnlace> {

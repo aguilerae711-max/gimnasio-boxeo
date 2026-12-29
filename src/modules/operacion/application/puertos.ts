@@ -28,7 +28,7 @@ export interface RepositorioOperacion {
     gimnasioId: string,
     clienteId: string,
     /** sexo null = no se cambia. */
-    perfil: { fechaNacimiento: string | null; contactoCifrado: string | null; notasCifradas: string | null; sexo: "F" | "M" | null },
+    perfil: { fechaNacimiento: string | null; contactoCifrado: string | null; notasCifradas: string | null; tutorCifrado: string | null; sexo: "F" | "M" | null },
     actualizadoPor: string,
   ): Promise<void>;
   guardarPerfilCoach(gimnasioId: string, coachId: string, perfil: { bio: string | null; especialidad: string | null }): Promise<void>;

@@ -118,7 +118,7 @@ export class ActualizarPerfilCliente {
   async ejecutar(
     actor: Actor,
     clienteId: string,
-    entrada: { fechaNacimiento: string; contactoEmergencia: string; notasMedicas: string; sexo?: "F" | "M" | "" },
+    entrada: { fechaNacimiento: string; contactoEmergencia: string; notasMedicas: string; tutor?: string; sexo?: "F" | "M" | "" },
   ) {
     const asignacion = await this.d.repositorio.asignacionDeCliente(actor.gimnasioId, clienteId);
     if (!asignacion) throw new ErrorDeDominio("cliente_no_encontrado", "No existe ese cliente.");
@@ -133,6 +133,7 @@ export class ActualizarPerfilCliente {
         fechaNacimiento: perfil.fechaNacimiento?.valor ?? null,
         contactoCifrado: perfil.contactoEmergencia && this.cifrador.cifrar(perfil.contactoEmergencia),
         notasCifradas: perfil.notasMedicas && this.cifrador.cifrar(perfil.notasMedicas),
+        tutorCifrado: perfil.tutor && this.cifrador.cifrar(perfil.tutor),
         sexo: entrada.sexo === "F" || entrada.sexo === "M" ? entrada.sexo : null,
       },
       actor.usuarioId,
@@ -149,6 +150,7 @@ export class ActualizarPerfilCliente {
         fechaNacimiento: perfil.fechaNacimiento !== null,
         contactoEmergencia: perfil.contactoEmergencia !== null,
         notasMedicas: perfil.notasMedicas !== null,
+        tutor: perfil.tutor !== null,
         porElCliente: esElCliente,
       },
     });

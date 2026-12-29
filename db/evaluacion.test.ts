@@ -18,7 +18,7 @@ import {
 import { ConsultasEvaluacion, EvaluacionesPostgres } from "@/modules/evaluacion/infrastructure/EvaluacionesPostgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import { AuditoriaPostgres, autorizacionConPermisos, idsAleatorios } from "@/shared/infrastructure/comunes";
-import { servidorDePrueba } from "./pgliteDePrueba";
+import { cifradorDePrueba, servidorDePrueba } from "./pgliteDePrueba";
 
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
@@ -60,13 +60,13 @@ describe("evaluación por pilares en Postgres", () => {
     const codigo = (await clientes.coachesParaRegistro()).find((c) => c.apodo === "Mike")!;
     coachMike = codigo.coachId;
     ana = (
-      await new RegistrarCliente(clientes, argon2id, idsAleatorios, { ahora: () => ahora }).ejecutar({
+      await new RegistrarCliente(clientes, argon2id, idsAleatorios, { ahora: () => ahora }, cifradorDePrueba).ejecutar({
         codigoCoach: codigo.codigo,
         nombre: "Ana López",
         correo: "ana@correo.mx",
         telefono: "",
         clave: "mi clave de boxeo",
-        aceptaReglamento: true,
+        aceptaReglamento: true, aceptaPrivacidad: true, fechaNacimiento: "1998-05-20",
         sexo: "F",
       })
     ).clienteId;

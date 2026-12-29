@@ -52,6 +52,13 @@ export class CuentasEnMemoria implements RepositorioCuentas {
     return this.membresias.some((m) => m.usuarioId === usuarioId && m.gimnasioId === gimnasioId);
   }
 
+  /** Cuentas del superadministrador. */
+  readonly delSistema = new Set<string>();
+
+  async esCuentaDelSistema(usuarioId: string) {
+    return this.delSistema.has(usuarioId);
+  }
+
   async guardarCredenciales(usuarioId: string, acceso: { correo: string | null; usuario: string | null }, hashClave: string) {
     const c = this.cuentas.get(usuarioId)!;
     this.cuentas.set(usuarioId, { ...c, ...acceso, hashClave, estado: "activo" });
@@ -79,6 +86,7 @@ export class EnlacesEnMemoria implements RepositorioEnlaces {
   readonly enlaces = new Map<string, { usuarioId: string; proposito: PropositoEnlace; expiraEn: Date; usado: boolean }>();
 
   async crear(e: { huella: string; usuarioId: string; proposito: PropositoEnlace; expiraEn: Date }) {
+    this.enlaces.forEach((v, k) => v.usuarioId === e.usuarioId && !v.usado && this.enlaces.delete(k));
     this.enlaces.set(e.huella, { usuarioId: e.usuarioId, proposito: e.proposito, expiraEn: e.expiraEn, usado: false });
   }
 

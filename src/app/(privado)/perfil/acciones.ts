@@ -11,7 +11,7 @@ export async function inscribirmeComoCliente(_: EstadoFormulario, datos: FormDat
   try {
     const r = await casosDeClientes()
       .inscribirme(sesion.permisos)
-      .ejecutar(sesion, { coachId: texto(datos, "coachId"), sexo: texto(datos, "sexo") as "F" | "M" | "", aceptaReglamento: datos.get("reglamento") === "si" });
+      .ejecutar(sesion, { coachId: texto(datos, "coachId"), sexo: texto(datos, "sexo") as "F" | "M" | "", aceptaReglamento: datos.get("reglamento") === "si", aceptaPrivacidad: datos.get("privacidad") === "si" });
     revalidatePath("/", "layout");
     return {
       ok:
@@ -27,21 +27,33 @@ export async function inscribirmeComoCliente(_: EstadoFormulario, datos: FormDat
 /** Lo usa el cliente para su perfil y la administración desde la ficha del cliente. */
 export async function guardarPerfilCliente(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const sesion = await requerirSesion();
+  const valores = {
+    fechaNacimiento: texto(datos, "fechaNacimiento"),
+    contactoEmergencia: texto(datos, "contactoEmergencia"),
+    notasMedicas: texto(datos, "notasMedicas"),
+    tutor: texto(datos, "tutor"),
+    sexo: texto(datos, "sexo") as "F" | "M" | "",
+  };
   try {
-    await casosDeOperacion(sesion.permisos, sesion.zonaHoraria)
-      .perfilCliente()
-      .ejecutar(sesion, texto(datos, "clienteId"), {
-        fechaNacimiento: texto(datos, "fechaNacimiento"),
-        contactoEmergencia: texto(datos, "contactoEmergencia"),
-        notasMedicas: texto(datos, "notasMedicas"),
-        sexo: texto(datos, "sexo") as "F" | "M" | "",
-      });
+    await casosDeOperacion(sesion.permisos, sesion.zonaHoraria).perfilCliente().ejecutar(sesion, texto(datos, "clienteId"), valores);
   } catch (e) {
-    return { error: mensajeDeError(e) };
+    return { error: mensajeDeError(e), valores };
   }
   revalidatePath("/perfil");
   revalidatePath("/admin/clientes/[id]", "page");
   return { ok: "Perfil guardado." };
+}
+
+export async function aceptarPrivacidad(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion();
+  if (datos.get("privacidad") !== "si") return { error: "Marca la casilla para aceptar el aviso." };
+  try {
+    await casosDeClientes().aceptarPrivacidad.ejecutar(sesion);
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath("/cliente");
+  return { ok: "Gracias." };
 }
 
 export async function cambiarMiUsuario(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {

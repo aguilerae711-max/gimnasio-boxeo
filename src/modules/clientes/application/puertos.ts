@@ -22,6 +22,10 @@ export interface NuevoCliente {
   pesoKg: number | null;
   estaturaCm: number | null;
   medicionId: string | null;
+  privacidadVersion: string;
+  fechaNacimiento: string;
+  /** Madre, padre o tutor de un menor (nombre y teléfono), ya cifrado; null si es mayor de edad. */
+  tutorCifrado: string | null;
 }
 
 /** Alguien del equipo que ya tiene cuenta se inscribe también como cliente. */
@@ -34,6 +38,21 @@ export interface InscripcionDeUsuario {
   reglamentoVersion: string;
   en: Date;
   sexo: "F" | "M";
+  privacidadVersion: string;
+}
+
+export interface RepositorioVigencia {
+  porId(gimnasioId: string, clienteId: string): Promise<{ id: string; estado: EstadoCliente } | null>;
+  coachAprobado(gimnasioId: string, coachId: string): Promise<boolean>;
+  /** Baja: cierra su rol, sus sesiones y enlaces; si no le queda otro rol, suspende la cuenta. */
+  darDeBaja(gimnasioId: string, clienteId: string, por: string, en: Date): Promise<void>;
+  /** Vuelve activo con ese coach; si es otro, queda en su historial y sin franja. */
+  reactivar(gimnasioId: string, clienteId: string, coachId: string, por: string, en: Date): Promise<void>;
+}
+
+export interface RepositorioPrivacidad {
+  /** El registro de cliente de esa persona, o null si no es cliente. */
+  aceptarPrivacidad(gimnasioId: string, usuarioId: string, version: string, en: Date): Promise<string | null>;
 }
 
 export interface RepositorioInscripciones {

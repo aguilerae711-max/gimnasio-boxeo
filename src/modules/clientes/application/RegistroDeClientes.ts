@@ -1,12 +1,19 @@
 import { ErrorDeDominio, SinPermiso } from "@/shared/domain/ErrorDeDominio";
-import type { Actor, Auditoria, Autorizacion, GeneradorDeIds, Reloj } from "@/shared/application/puertos";
+import { validarNacimiento, validarTutor } from "@/shared/domain/Edad";
+import { Fecha } from "@/shared/domain/Fecha";
+import type { Actor, Auditoria, Autorizacion, Cifrador, GeneradorDeIds, Reloj } from "@/shared/application/puertos";
 import { normalizarCorreo, validarClaveNueva } from "@/modules/acceso/domain/Credenciales";
 import type { HashDeClaves } from "@/modules/acceso/application/puertos";
 import { validarEstatura, validarPeso, type Sexo } from "@/modules/evaluacion/domain/Composicion";
+import { AVISO_VIGENTE } from "../domain/AvisoDePrivacidad";
 import { REGLAMENTO_VIGENTE, revisarSolicitud, validarNombre, validarTelefono, type Decision } from "../domain/SolicitudCliente";
 import type { RepositorioClientes, RepositorioInscripciones } from "./puertos";
 
 export const PERMISO_APROBAR_CLIENTE = "cliente.aprobar";
+
+function exigirPrivacidad(acepta: boolean) {
+  if (!acepta) throw new ErrorDeDominio("privacidad", "Para continuar debes aceptar el aviso de privacidad.");
+}
 
 export interface DatosRegistro {
   codigoCoach: string;
@@ -15,6 +22,11 @@ export interface DatosRegistro {
   telefono: string;
   clave: string;
   aceptaReglamento: boolean;
+  aceptaPrivacidad: boolean;
+  /** AAAA-MM-DD. A los menores de edad se les pide su madre, padre o tutor. */
+  fechaNacimiento: string;
+  tutor?: string;
+  autorizaTutor?: boolean;
   /** Para su división de peso. Peso y estatura son opcionales y pueden ser aproximados. */
   sexo: Sexo | "";
   pesoKg?: number | null;
@@ -31,6 +43,7 @@ export class RegistrarCliente {
     private readonly claves: HashDeClaves,
     private readonly ids: GeneradorDeIds,
     private readonly reloj: Reloj,
+    private readonly cifrador: () => Cifrador,
   ) {}
 
   async ejecutar(datos: DatosRegistro): Promise<{ clienteId: string; usuarioId: string; correo: string }> {
@@ -45,6 +58,14 @@ export class RegistrarCliente {
     const estaturaCm = datos.estaturaCm ? validarEstatura(datos.estaturaCm) : null;
     if (!datos.aceptaReglamento) {
       throw new ErrorDeDominio("reglamento", "Para registrarte debes aceptar el reglamento y la responsiva.");
+    }
+    exigirPrivacidad(datos.aceptaPrivacidad);
+    if (!datos.fechaNacimiento.trim()) throw new ErrorDeDominio("fecha_nacimiento", "Escribe tu fecha de nacimiento.");
+    const hoy = Fecha.hoyEn("America/Mexico_City", this.reloj.ahora());
+    const nacimiento = validarNacimiento(datos.fechaNacimiento, hoy);
+    const tutor = validarTutor(nacimiento, datos.tutor ?? "", hoy);
+    if (tutor && !datos.autorizaTutor) {
+      throw new ErrorDeDominio("tutor_autoriza", "Por ser menor de edad, tu madre, padre o tutor debe autorizar tu registro.");
     }
     const coach = await this.clientes.coachPorCodigo(datos.codigoCoach.trim().toLowerCase());
     if (!coach) {
@@ -68,6 +89,9 @@ export class RegistrarCliente {
       pesoKg,
       estaturaCm,
       medicionId: pesoKg ? this.ids.nuevo() : null,
+      privacidadVersion: AVISO_VIGENTE,
+      fechaNacimiento: nacimiento.valor,
+      tutorCifrado: tutor && this.cifrador().cifrar(tutor),
     };
     await this.clientes.registrar(nuevo);
     return { clienteId: nuevo.clienteId, usuarioId: nuevo.usuarioId, correo };
@@ -83,13 +107,14 @@ export class InscribirmeComoCliente {
     private readonly d: { inscripciones: RepositorioInscripciones; autorizacion: Autorizacion; auditoria: Auditoria; ids: GeneradorDeIds; reloj: Reloj },
   ) {}
 
-  async ejecutar(actor: Actor, datos: { coachId: string; sexo: Sexo | ""; aceptaReglamento: boolean }) {
+  async ejecutar(actor: Actor, datos: { coachId: string; sexo: Sexo | ""; aceptaReglamento: boolean; aceptaPrivacidad: boolean }) {
     if (datos.sexo !== "F" && datos.sexo !== "M") {
       throw new ErrorDeDominio("sexo", "Indica si compites en la rama femenil o varonil.");
     }
     if (!datos.aceptaReglamento) {
       throw new ErrorDeDominio("reglamento", "Para inscribirte debes aceptar el reglamento y la responsiva.");
     }
+    exigirPrivacidad(datos.aceptaPrivacidad);
     if (await this.d.inscripciones.esCliente(actor.gimnasioId, actor.usuarioId)) {
       throw new ErrorDeDominio("ya_cliente", "Ya estás inscrito como cliente.");
     }
@@ -107,6 +132,7 @@ export class InscribirmeComoCliente {
       reglamentoVersion: REGLAMENTO_VIGENTE,
       en: this.d.reloj.ahora(),
       sexo: datos.sexo,
+      privacidadVersion: AVISO_VIGENTE,
     });
     await this.d.auditoria.registrar({
       gimnasioId: actor.gimnasioId,

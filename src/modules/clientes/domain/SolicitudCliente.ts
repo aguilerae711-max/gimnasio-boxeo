@@ -14,6 +14,13 @@ export function revisarSolicitud(estado: EstadoCliente, decision: Decision): Est
   return decision === "aprobar" ? "activo" : "rechazado";
 }
 
+/** Baja solo desde activo o pendiente; se reactiva solo lo que está de baja. */
+export function cambiarVigencia(estado: EstadoCliente, a: "baja" | "activo"): EstadoCliente {
+  if (a === "baja" && estado !== "activo" && estado !== "pendiente") throw new ErrorDeDominio("ya_de_baja", "Este cliente ya no está activo.");
+  if (a === "activo" && estado !== "baja") throw new ErrorDeDominio("no_de_baja", "Este cliente no está dado de baja.");
+  return a;
+}
+
 export function validarNombre(nombre: string): string {
   const limpio = nombre.trim().replace(/\s+/g, " ");
   if (limpio.length < 2 || limpio.length > 80) {

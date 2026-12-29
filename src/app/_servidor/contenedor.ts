@@ -1,6 +1,8 @@
 import "server-only";
 import { GenerarEnlaceDeAcceso, UsarEnlaceDeAcceso } from "@/modules/acceso/application/EnlacesDeAcceso";
 import { AgregarMiembro, CambiarMiUsuario, TambienDoyClases } from "@/modules/acceso/application/Equipo";
+import { DarDeBajaDelEquipo, ReactivarEnEquipo } from "@/modules/acceso/application/Bajas";
+import { BajasPostgres } from "@/modules/acceso/infrastructure/BajasPostgres";
 import { CerrarSesion, IniciarSesion } from "@/modules/acceso/application/IniciarSesion";
 import {
   argon2id,
@@ -12,6 +14,7 @@ import {
   tokensAleatorios,
 } from "@/modules/acceso/infrastructure/AccesoPostgres";
 import { RegistrarCliente, InscribirmeComoCliente, RevisarRegistroCliente } from "@/modules/clientes/application/RegistroDeClientes";
+import { AceptarPrivacidad, DarDeBajaCliente, ReactivarCliente } from "@/modules/clientes/application/VigenciaDeClientes";
 import { ClientesPostgres, ConsultasClientes } from "@/modules/clientes/infrastructure/ClientesPostgres";
 import { AtenderSolicitud, SolicitarClaseDePrueba } from "@/modules/clientes/application/SolicitudesDePrueba";
 import { SolicitudesPostgres } from "@/modules/clientes/infrastructure/SolicitudesPostgres";
@@ -90,13 +93,28 @@ export async function casosDeAcceso() {
   };
 }
 
+export function casosDeBajas(permisos: readonly string[]) {
+  const sql = baseDeDatos();
+  const consultas = new BajasPostgres(sql);
+  const d = { autorizacion: autorizacionConPermisos(permisos), auditoria: new AuditoriaPostgres(sql), reloj: relojDelSistema };
+  const clientes = new ClientesPostgres(sql);
+  return {
+    consultas,
+    bajaDelEquipo: new DarDeBajaDelEquipo({ ...d, bajas: consultas }),
+    reactivarEnEquipo: new ReactivarEnEquipo({ ...d, bajas: consultas }),
+    bajaDeCliente: new DarDeBajaCliente({ ...d, clientes }),
+    reactivarCliente: new ReactivarCliente({ ...d, clientes }),
+  };
+}
+
 export function casosDeClientes() {
   const sql = baseDeDatos();
   const repositorio = new ClientesPostgres(sql);
   return {
     repositorio,
     consultas: new ConsultasClientes(sql),
-    registrar: new RegistrarCliente(repositorio, argon2id, idsAleatorios, relojDelSistema),
+    registrar: new RegistrarCliente(repositorio, argon2id, idsAleatorios, relojDelSistema, cifradorDelEntorno),
+    aceptarPrivacidad: new AceptarPrivacidad({ clientes: repositorio, auditoria: new AuditoriaPostgres(sql), reloj: relojDelSistema }),
     revisar: (permisos: readonly string[]) =>
       new RevisarRegistroCliente(repositorio, autorizacionConPermisos(permisos), new AuditoriaPostgres(sql), relojDelSistema),
     inscribirme: (permisos: readonly string[]) =>

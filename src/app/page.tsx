@@ -112,7 +112,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
 
       <p className="mt-auto pt-10 text-center text-xs text-texto-suave">
-        {marca.nombre} · {versionVisible()}
+        {marca.nombre} · <a href="/privacidad" className="text-texto-suave">Aviso de privacidad</a> · {versionVisible()}
       </p>
     </main>
   );

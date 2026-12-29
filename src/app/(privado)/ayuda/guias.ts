@@ -25,9 +25,10 @@ export const AYUDA: SeccionDeAyuda[] = [
         titulo: "Registrarte",
         pasos: [
           "Abre el enlace que te mandó tu coach, o entra a Registro y elige a tu coach.",
-          "Escribe tu nombre, correo, teléfono, tu rama (femenil o varonil) y una contraseña de al menos 10 caracteres.",
+          "Escribe tu nombre, correo, teléfono, fecha de nacimiento, tu rama (femenil o varonil) y una contraseña de al menos 10 caracteres.",
           "Peso y estatura son opcionales y pueden ser aproximados: en tu primera evaluación te pesamos y medimos.",
-          "Acepta el reglamento y la responsiva. Tu registro queda “por aprobar”.",
+          "Si eres menor de edad, tu madre, padre o tutor escribe su nombre y teléfono y autoriza el registro.",
+          "Acepta el reglamento, la responsiva y el aviso de privacidad. Tu registro queda “por aprobar”.",
           "Cuando la administración lo apruebe, verás tu registro aprobado en Hoy.",
         ],
       },
@@ -183,7 +184,7 @@ export const AYUDA: SeccionDeAyuda[] = [
           "Entra a Personas → Equipo y abre Administración o Coaches.",
           "Toca “Enlace de activación” junto a su nombre.",
           "Mándale el enlace por WhatsApp. Sirve una vez y vence en 72 horas.",
-          "Si alguien olvida su contraseña, el mismo botón genera un enlace para cambiarla.",
+          "Si alguien olvida su contraseña, el mismo botón genera un enlace para cambiarla. Al generar uno nuevo, el anterior deja de servir.",
         ],
       },
       {
@@ -191,7 +192,17 @@ export const AYUDA: SeccionDeAyuda[] = [
         pasos: [
           "En Registros por aprobar ves nombre, coach y contacto.",
           "Toca Aprobar si ya entregó su responsiva firmada; si no, Rechazar.",
+          "Si es menor de edad, apruébalo solo cuando tengas la autorización firmada de su madre, padre o tutor.",
           "Cada decisión queda registrada con tu nombre.",
+        ],
+      },
+      {
+        titulo: "Dar de baja o reactivar",
+        pasos: [
+          "Coach o administración: en Personas → Equipo, toca la opción de baja bajo su nombre y escribe el motivo. Si es coach con clientes, elige quién los recibe.",
+          "Cliente: abre su ficha y, hasta abajo, Dar de baja.",
+          "Su sesión se cierra al momento y su historial se conserva. Si un coach tuvo movimientos en el mes, sigue en el cuadre para cerrarlo.",
+          "Para que vuelva: Bajas del equipo → Reactivar, o la ficha del cliente → Reactivar.",
         ],
       },
       {

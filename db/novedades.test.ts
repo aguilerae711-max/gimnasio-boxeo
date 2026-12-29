@@ -8,7 +8,7 @@ import type { Publicacion } from "@/modules/novedades/domain/Novedades";
 import { ConsultasNovedades, NovedadesPostgres } from "@/modules/novedades/infrastructure/NovedadesPostgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import { AuditoriaPostgres, autorizacionConPermisos, idsAleatorios } from "@/shared/infrastructure/comunes";
-import { servidorDePrueba } from "./pgliteDePrueba";
+import { cifradorDePrueba, servidorDePrueba } from "./pgliteDePrueba";
 
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
@@ -57,8 +57,8 @@ describe("novedades en Postgres", () => {
     consultas = new ConsultasNovedades(sql);
     const clientes = new ClientesPostgres(sql);
     const codigo = (await clientes.coachesParaRegistro()).find((c) => c.apodo === "Mike")!.codigo;
-    const registrar = new RegistrarCliente(clientes, argon2id, idsAleatorios, { ahora: () => ahora });
-    const base = { codigoCoach: codigo, telefono: "", clave: "mi clave de boxeo", aceptaReglamento: true, sexo: "F" as const };
+    const registrar = new RegistrarCliente(clientes, argon2id, idsAleatorios, { ahora: () => ahora }, cifradorDePrueba);
+    const base = { codigoCoach: codigo, telefono: "", clave: "mi clave de boxeo", aceptaReglamento: true, aceptaPrivacidad: true, fechaNacimiento: "1998-05-20", sexo: "F" as const };
     ana = await registrar.ejecutar({ ...base, nombre: "Ana López", correo: "ana@correo.mx" });
     beto = await registrar.ejecutar({ ...base, nombre: "Beto Ruiz", correo: "beto@correo.mx", sexo: "F" });
     await enGimnasio(sql, GIMNASIO, (tx) => tx`UPDATE cliente SET estado = 'activo'`);

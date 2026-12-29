@@ -1,3 +1,6 @@
+import { aceptarPrivacidad } from "../(privado)/perfil/acciones";
+import { CasillaPrivacidad } from "./Privacidad";
+import { Formulario } from "./Formulario";
 import Link from "next/link";
 import { estadoCorporal } from "@/modules/evaluacion/domain/Composicion";
 import { estadoMembresia } from "@/modules/membresias/domain/Cuentas";
@@ -75,6 +78,15 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
             tu coach o en la administración para no perder tus días.
           </p>
         </div>
+      )}
+
+      {!vista && !yo.aceptoPrivacidad && (
+        <Tarjeta>
+          <p className="mb-3 text-[15px] text-[#c9ccd3]">Falta que revises cómo cuidamos tus datos.</p>
+          <Formulario accion={aceptarPrivacidad} boton="Aceptar" variante="secundario">
+            <CasillaPrivacidad />
+          </Formulario>
+        </Tarjeta>
       )}
 
       {yo.estado !== "activo" && (

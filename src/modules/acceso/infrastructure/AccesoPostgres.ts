@@ -98,6 +98,11 @@ export class CuentasPostgres implements RepositorioCuentas {
     return Boolean(f);
   }
 
+  async esCuentaDelSistema(usuarioId: string) {
+    const [f] = await this.sql`SELECT 1 FROM usuario_rol WHERE usuario_id = ${usuarioId} AND rol_codigo = 'superadmin' AND hasta IS NULL`;
+    return Boolean(f);
+  }
+
   async guardarCredenciales(usuarioId: string, acceso: { correo: string | null; usuario: string | null }, hashClave: string) {
     await this.sql`
       UPDATE usuario SET correo = ${acceso.correo}, usuario = ${acceso.usuario}, hash_clave = ${hashClave}, estado = 'activo'
@@ -245,22 +250,25 @@ export class EnlacesPostgres implements RepositorioEnlaces {
   constructor(private readonly sql: postgres.Sql) {}
 
   async crear(e: { huella: string; usuarioId: string; proposito: PropositoEnlace; expiraEn: Date; creadoPor: string | null }) {
-    await this.sql`
-      INSERT INTO enlace_acceso (token_hash, usuario_id, proposito, expira_en, creado_por)
-      VALUES (${e.huella}, ${e.usuarioId}, ${e.proposito}, ${e.expiraEn}, ${e.creadoPor})`;
+    await this.sql.begin(async (tx) => {
+      await tx`UPDATE enlace_acceso SET anulado_en = now() WHERE usuario_id = ${e.usuarioId} AND usado_en IS NULL AND anulado_en IS NULL`;
+      await tx`
+        INSERT INTO enlace_acceso (token_hash, usuario_id, proposito, expira_en, creado_por)
+        VALUES (${e.huella}, ${e.usuarioId}, ${e.proposito}, ${e.expiraEn}, ${e.creadoPor})`;
+    });
   }
 
   async vigente(huella: string, ahora: Date) {
     const [f] = await this.sql<{ usuario_id: string; proposito: PropositoEnlace }[]>`
       SELECT usuario_id, proposito FROM enlace_acceso
-      WHERE token_hash = ${huella} AND usado_en IS NULL AND expira_en > ${ahora}`;
+      WHERE token_hash = ${huella} AND usado_en IS NULL AND anulado_en IS NULL AND expira_en > ${ahora}`;
     return f ? { usuarioId: f.usuario_id, proposito: f.proposito } : null;
   }
 
   async consumir(huella: string, ahora: Date) {
     const filas = await this.sql`
       UPDATE enlace_acceso SET usado_en = ${ahora}
-      WHERE token_hash = ${huella} AND usado_en IS NULL AND expira_en > ${ahora}
+      WHERE token_hash = ${huella} AND usado_en IS NULL AND anulado_en IS NULL AND expira_en > ${ahora}
       RETURNING 1`;
     return filas.length === 1;
   }

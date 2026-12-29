@@ -36,6 +36,8 @@ try {
   const [u] = usuarios;
   const token = randomBytes(32).toString("base64url");
   const proposito = u.hash_clave ? "restablecer" : "activar";
+  // Los enlaces anteriores de esa cuenta dejan de servir.
+  await sql`UPDATE enlace_acceso SET anulado_en = now() WHERE usuario_id = ${u.id} AND usado_en IS NULL AND anulado_en IS NULL`;
   await sql`
     INSERT INTO enlace_acceso (token_hash, usuario_id, proposito, expira_en)
     VALUES (${createHash("sha256").update(token).digest("hex")}, ${u.id}, ${proposito}, now() + interval '72 hours')`;

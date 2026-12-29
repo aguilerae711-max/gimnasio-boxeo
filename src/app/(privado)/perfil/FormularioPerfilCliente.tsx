@@ -1,5 +1,6 @@
 import type { PerfilClienteVisible } from "@/modules/operacion/infrastructure/OperacionPostgres";
 import { Formulario } from "../../_ui/Formulario";
+import { EdadYTutor } from "../../_ui/Privacidad";
 import { Campo } from "../../_ui/piezas";
 import { guardarPerfilCliente } from "./acciones";
 
@@ -16,7 +17,7 @@ export function FormularioPerfilCliente({ clienteId, perfil }: { clienteId: stri
           <option value="M">Varonil</option>
         </select>
       </label>
-      <Campo etiqueta="Fecha de nacimiento" name="fechaNacimiento" type="date" defaultValue={perfil.fechaNacimiento ?? ""} />
+      <EdadYTutor nacimiento={perfil.fechaNacimiento ?? ""} tutor={perfil.tutor ?? ""} />
       <Campo
         etiqueta="Contacto de emergencia"
         name="contactoEmergencia"

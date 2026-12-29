@@ -31,6 +31,8 @@ const datos = {
   telefono: "55 1234 5678",
   clave: "mi clave de boxeo",
   aceptaReglamento: true,
+  aceptaPrivacidad: true,
+  fechaNacimiento: "1998-05-20",
   sexo: "F" as const,
 };
 
@@ -45,7 +47,10 @@ describe("registro de clientes", () => {
     repo = new ClientesEnMemoria();
     bitacora = [];
     const reloj = { ahora: () => new Date("2026-11-02T16:00:00Z") };
-    registrar = new RegistrarCliente(repo, { hash: async (c) => `h:${c}`, verificar: async () => false }, { nuevo: () => `id${++n}` }, reloj);
+    registrar = new RegistrarCliente(repo, { hash: async (c) => `h:${c}`, verificar: async () => false }, { nuevo: () => `id${++n}` }, reloj, () => ({
+      cifrar: (t) => `cifrado(${t.length})`,
+      descifrar: (t) => t,
+    }));
     revisar = new RevisarRegistroCliente(
       repo,
       { tienePermiso: async (a) => a.usuarioId === "ivan" },
@@ -69,6 +74,21 @@ describe("registro de clientes", () => {
 
   it("exige aceptar el reglamento y la responsiva", async () => {
     await expect(registrar.ejecutar({ ...datos, aceptaReglamento: false })).rejects.toThrow(/reglamento/);
+  });
+
+  it("exige el aviso de privacidad y la fecha de nacimiento", async () => {
+    await expect(registrar.ejecutar({ ...datos, aceptaPrivacidad: false })).rejects.toThrow(/privacidad/);
+    await expect(registrar.ejecutar({ ...datos, fechaNacimiento: "" })).rejects.toThrow(/nacimiento/);
+    await registrar.ejecutar(datos);
+    expect(repo.registrados[0]).toMatchObject({ privacidadVersion: "borrador-1", fechaNacimiento: "1998-05-20", tutorCifrado: null });
+  });
+
+  it("un menor necesita tutor con teléfono y su autorización; se guarda cifrado", async () => {
+    const menor = { ...datos, fechaNacimiento: "2012-03-01" };
+    await expect(registrar.ejecutar(menor)).rejects.toThrow(/menor de edad/);
+    await expect(registrar.ejecutar({ ...menor, tutor: "Rosa López 5512345678" })).rejects.toThrow(/debe autorizar/);
+    await registrar.ejecutar({ ...menor, tutor: "Rosa López 5512345678", autorizaTutor: true });
+    expect(repo.registrados[0].tutorCifrado).toBe("cifrado(21)");
   });
 
   it("rechaza una invitación que no existe", async () => {

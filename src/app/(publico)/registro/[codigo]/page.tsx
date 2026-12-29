@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { casosDeClientes } from "../../../_servidor/contenedor";
 import { Formulario } from "../../../_ui/Formulario";
 import { Campo, Titulo } from "../../../_ui/piezas";
+import { CasillaPrivacidad, EdadYTutor } from "../../../_ui/Privacidad";
 import { PaginaCorta } from "../../../_ui/MarcaGimnasio";
 import { registrarCliente } from "../../acciones";
 
@@ -20,6 +21,7 @@ export default async function Registro({ params }: { params: Promise<{ codigo: s
         <Campo etiqueta="Nombre completo" name="nombre" autoComplete="name" required />
         <Campo etiqueta="Correo" name="correo" type="email" autoComplete="email" inputMode="email" required />
         <Campo etiqueta="Teléfono (WhatsApp)" name="telefono" type="tel" autoComplete="tel" inputMode="tel" placeholder="10 dígitos" />
+        <EdadYTutor obligatoria pideAutorizacion />
         <fieldset className="flex flex-col gap-1.5">
           <legend className="text-sm font-semibold text-[#c9ccd3]">Rama (para tu división de peso)</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -57,6 +59,7 @@ export default async function Registro({ params }: { params: Promise<{ codigo: s
             primera visita.
           </span>
         </label>
+        <CasillaPrivacidad />
       </Formulario>
       <p className="text-sm text-texto-suave">
         Tu registro queda pendiente hasta que la administración lo apruebe. ¿Ya tienes cuenta? <Link href="/entrar">Entra aquí</Link>

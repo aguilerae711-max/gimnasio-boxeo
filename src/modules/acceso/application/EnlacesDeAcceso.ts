@@ -6,7 +6,7 @@ import type { HashDeClaves, PropositoEnlace, RepositorioCuentas, RepositorioEnla
 
 export const PERMISO_ENLACE_ACCESO = "usuario.enlace_acceso";
 
-const ENLACE_INVALIDO = new ErrorDeDominio("enlace_invalido", "El enlace ya se usó o venció. Pide uno nuevo a la administración.");
+const ENLACE_INVALIDO = new ErrorDeDominio("enlace_invalido", "El enlace ya se usó o venció, o hay uno más nuevo. Pide uno nuevo a la administración.");
 
 /**
  * La administración genera un enlace de un solo uso (72 horas) para que alguien active su cuenta
@@ -27,7 +27,8 @@ export class GenerarEnlaceDeAcceso {
       throw new SinPermiso(PERMISO_ENLACE_ACCESO);
     }
     const cuenta = await this.cuentas.porId(usuarioId);
-    if (!cuenta || !(await this.cuentas.esDelGimnasio(usuarioId, actor.gimnasioId))) {
+    // La cuenta del sistema cambia su contraseña por su cuenta (npm run acceso:enlace), nunca con un enlace de un gimnasio.
+    if (!cuenta || !(await this.cuentas.esDelGimnasio(usuarioId, actor.gimnasioId)) || (await this.cuentas.esCuentaDelSistema(usuarioId))) {
       throw new ErrorDeDominio("usuario_no_encontrado", "No existe esa persona en el gimnasio.");
     }
     const proposito: PropositoEnlace = cuenta.hashClave ? "restablecer" : "activar";

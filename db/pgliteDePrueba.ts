@@ -4,6 +4,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { citext } from "@electric-sql/pglite/contrib/citext";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import postgres from "postgres";
+import { cifradorAes } from "@/shared/infrastructure/cifrado";
+
+/** Cifrador real con una clave fija, solo para pruebas. */
+export const cifradorDePrueba = () => cifradorAes(Buffer.alloc(32, 7).toString("base64"));
 
 const carpeta = join(__dirname, "migrations");
 

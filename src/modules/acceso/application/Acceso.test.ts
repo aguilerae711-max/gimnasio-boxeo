@@ -106,6 +106,18 @@ describe("acceso", () => {
       await expect(usar.ejecutar(token, { correo: "mike@gym.mx", clave: "otra clave larga" })).rejects.toThrow(/ya se usó o venció/);
     });
 
+    it("al generar uno nuevo, el anterior deja de servir", async () => {
+      const { token: viejo } = await generar.ejecutar(admin, "mike");
+      const { token: nuevo } = await generar.ejecutar(admin, "mike");
+      await expect(usar.consultar(viejo)).rejects.toThrow(/hay uno más nuevo/);
+      await expect(usar.consultar(nuevo)).resolves.toMatchObject({ nombre: "Mike" });
+    });
+
+    it("no genera enlaces para la cuenta del sistema", async () => {
+      cuentas.delSistema.add("mike");
+      await expect(generar.ejecutar(admin, "mike")).rejects.toThrow(/No existe/);
+    });
+
     it("vence a las 72 horas", async () => {
       const { token } = await generar.ejecutar(admin, "mike");
       ahora = new Date(ahora.getTime() + 73 * 3_600_000);

@@ -17,11 +17,19 @@ export default async function Cuadre({ searchParams }: { searchParams: Promise<{
   const [anterior, siguiente] = [inicio.sumarMeses(-1).mes, inicio.sumarMeses(1).mes];
 
   const casos = casosDePagos(sesion.permisos, sesion.zonaHoraria);
-  const [pagos, cerrados, coaches] = await Promise.all([
+  const consultas = casosDeOperacion(sesion.permisos, sesion.zonaHoraria).consultas;
+  const [pagos, cerrados, activos, deBaja] = await Promise.all([
     casos.repositorio.confirmadosDelMes(sesion.gimnasioId, mes),
     casos.consultas.cuadresDelMes(sesion.gimnasioId, mes),
-    casosDeOperacion(sesion.permisos, sesion.zonaHoraria).consultas.coaches(sesion.gimnasioId),
+    consultas.coaches(sesion.gimnasioId),
+    consultas.coachesDeBaja(sesion.gimnasioId),
   ]);
+  // Un coach dado de baja sigue aquí en los meses en que tuvo movimientos, para poder cuadrar con él.
+  const conMovimientos = deBaja.filter((c) => {
+    const { comisiones, cobrosEnMano } = cuadreDelMes(pagos, c.id, mes);
+    return comisiones.centavos !== 0 || cobrosEnMano.centavos !== 0 || cerrados.some((x) => x.coachId === c.id);
+  });
+  const coaches = [...activos, ...conMovimientos];
   const terminado = mes < hoy.mes;
 
   return (

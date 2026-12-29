@@ -15,7 +15,7 @@ import { ConsultasOperacion, OperacionPostgres } from "@/modules/operacion/infra
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import { cifradorAes } from "@/shared/infrastructure/cifrado";
 import { AuditoriaPostgres, autorizacionConPermisos, idsAleatorios } from "@/shared/infrastructure/comunes";
-import { servidorDePrueba } from "./pgliteDePrueba";
+import { cifradorDePrueba, servidorDePrueba } from "./pgliteDePrueba";
 
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const IVAN = "00000000-0000-4000-8000-000000000201";
@@ -50,13 +50,13 @@ describe("operación en Postgres", () => {
     f18 = (await repo.horario(GIMNASIO)).franjas.find((f) => f.inicio === "18:00")!.id;
     const clientes = new ClientesPostgres(sql);
     const mike = (await clientes.coachesParaRegistro()).find((c) => c.apodo === "Mike")!;
-    ({ clienteId, usuarioId: usuarioAna } = await new RegistrarCliente(clientes, argon2id, idsAleatorios, reloj).ejecutar({
+    ({ clienteId, usuarioId: usuarioAna } = await new RegistrarCliente(clientes, argon2id, idsAleatorios, reloj, cifradorDePrueba).ejecutar({
       codigoCoach: mike.codigo,
       nombre: "Ana López",
       correo: "ana@correo.mx",
       telefono: "",
       clave: "mi clave de boxeo",
-      aceptaReglamento: true,
+      aceptaReglamento: true, aceptaPrivacidad: true, fechaNacimiento: "1998-05-20",
       sexo: "F",
       pesoKg: 62,
       estaturaCm: 165,
@@ -122,6 +122,7 @@ describe("operación en Postgres", () => {
       fechaNacimiento: "1998-05-20",
       contactoEmergencia: "Mamá 5512345678",
       notasMedicas: "Asma leve",
+      tutor: null,
     });
     // Otro usuario sin permiso no puede editarlo.
     await expect(actualizar.ejecutar({ usuarioId: MIKE, gimnasioId: GIMNASIO }, clienteId, { fechaNacimiento: "", contactoEmergencia: "", notasMedicas: "" })).rejects.toThrow(/permiso/);

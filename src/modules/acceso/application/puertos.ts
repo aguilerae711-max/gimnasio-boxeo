@@ -27,6 +27,8 @@ export interface RepositorioCuentas {
   porUsuario(usuario: string): Promise<Cuenta | null>;
   /** Si el usuario tiene algún rol en ese gimnasio (coach, cliente, admin). */
   esDelGimnasio(usuarioId: string, gimnasioId: string): Promise<boolean>;
+  /** La cuenta del superadministrador no se toca desde un gimnasio. */
+  esCuentaDelSistema(usuarioId: string): Promise<boolean>;
   /** Fija correo y/o usuario y la contraseña, y deja la cuenta activa. */
   guardarCredenciales(usuarioId: string, acceso: { correo: string | null; usuario: string | null }, hashClave: string): Promise<void>;
   cambiarUsuario(usuarioId: string, usuario: string | null): Promise<void>;
@@ -43,6 +45,7 @@ export interface RepositorioSesiones {
 }
 
 export interface RepositorioEnlaces {
+  /** Guarda el enlace nuevo y anula los anteriores sin usar de esa persona. */
   crear(enlace: { huella: string; usuarioId: string; proposito: PropositoEnlace; expiraEn: Date; creadoPor: string | null }): Promise<void>;
   /** El enlace sin usar y sin vencer, o null. */
   vigente(huella: string, ahora: Date): Promise<{ usuarioId: string; proposito: PropositoEnlace } | null>;

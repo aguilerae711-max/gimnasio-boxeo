@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
+import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeBiblioteca, casosDeClientes, casosDePagos, casosDePesajes, casosDeSolicitudes, casosDeSolicitudesCoach } from "../../_servidor/contenedor";
 import { direccionPublica, requerirSesion } from "../../_servidor/sesion";
@@ -72,6 +73,9 @@ export default async function Hoy() {
                     Coach {c.coach}
                     {c.telefono ? ` · ${c.telefono}` : ""}
                   </p>
+                  {c.nacimiento && esMenorDeEdad(Fecha.de(c.nacimiento), hoy) && (
+                    <p className="text-sm text-[#f1d9a8]">Menor de edad: apruébalo cuando tengas la autorización firmada de su tutor.</p>
+                  )}
                 </div>
                 <form action={revisarCliente} className="flex gap-2">
                   <input type="hidden" name="clienteId" value={c.id} />

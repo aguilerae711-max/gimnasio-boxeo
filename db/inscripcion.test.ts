@@ -30,7 +30,7 @@ describe("inscribirse como cliente con la propia cuenta", () => {
   afterAll(() => cerrar());
 
   it("la administración se inscribe activa, con su mismo usuario y rol de cliente; solo una vez", async () => {
-    const datos = { coachId, sexo: "M" as const, aceptaReglamento: true };
+    const datos = { coachId, sexo: "M" as const, aceptaReglamento: true, aceptaPrivacidad: true };
     await expect(inscribir(["cliente.aprobar"]).ejecutar(admin, { ...datos, aceptaReglamento: false })).rejects.toThrow(/reglamento/);
     await expect(inscribir(["cliente.aprobar"]).ejecutar(admin, { ...datos, coachId: "00000000-0000-4000-8000-000000009999" })).rejects.toThrow(/coach/);
 

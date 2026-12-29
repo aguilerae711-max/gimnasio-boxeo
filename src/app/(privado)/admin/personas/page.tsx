@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { casosDeAcceso, casosDeClientes } from "../../../_servidor/contenedor";
+import { casosDeAcceso, casosDeBajas, casosDeClientes } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
-import { Desplegable, Estado, Filas, Titulo, Vacio } from "../../../_ui/piezas";
+import { Formulario } from "../../../_ui/Formulario";
+import { Campo, Desplegable, Estado, Filas, Titulo, Vacio } from "../../../_ui/piezas";
+import { darDeBajaDelEquipo, reactivarEnEquipo } from "../acciones";
 import { AgregarAlEquipo } from "../AgregarAlEquipo";
 import { GenerarEnlace } from "../GenerarEnlace";
 
@@ -11,11 +13,15 @@ const ESTADO_CLIENTE: Record<string, string> = { activo: "activo", pendiente: "p
 /** Equipo, de arriba hacia abajo: administración, coaches, clientes (por coach) y agregar. */
 export default async function Personas() {
   const sesion = await requerirSesion("cliente.aprobar");
-  const [clientes, equipo] = await Promise.all([
+  const bajas = casosDeBajas(sesion.permisos).consultas;
+  const [clientes, equipo, anterioresEquipo, coaches] = await Promise.all([
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId),
     (await casosDeAcceso()).equipo.delGimnasio(sesion.gimnasioId),
+    bajas.anteriores(sesion.gimnasioId),
+    bajas.coachesConClientes(sesion.gimnasioId),
   ]);
   const puedeEnlazar = sesion.permisos.includes("usuario.enlace_acceso");
+  const puedeDarDeBaja = sesion.permisos.includes("equipo.agregar");
   const vigentes = clientes.filter((c) => c.estado === "activo" || c.estado === "pendiente");
   const anteriores = clientes.filter((c) => c.estado !== "activo" && c.estado !== "pendiente");
   const porCoach = [...new Set(vigentes.map((c) => c.coach))].sort().map((coach) => ({ coach, clientes: vigentes.filter((c) => c.coach === coach) }));
@@ -28,6 +34,39 @@ export default async function Personas() {
       </Link>
     </li>
   );
+
+  const formularioDeBaja = (m: (typeof equipo)[number], rol: "admin" | "coach") => {
+    const suyo = rol === "coach" ? coaches.find((c) => c.usuarioId === m.usuarioId) : undefined;
+    return (
+      <details className="w-full">
+        <summary className="w-fit cursor-pointer text-sm text-texto-suave">{rol === "admin" ? "Quitar de administración" : "Dar de baja como coach"}</summary>
+        <Formulario accion={darDeBajaDelEquipo} boton="Confirmar baja" variante="secundario" className="mt-3 gap-3!">
+          <input type="hidden" name="usuarioId" value={m.usuarioId} />
+          <input type="hidden" name="rol" value={rol} />
+          <p className="text-sm text-texto-suave">
+            {rol === "coach" ? "Sale del horario. " : ""}
+            {m.roles.length > 1 ? "Conserva su otro rol." : "Ya no podrá entrar al equipo."} Su historial se conserva y lo puedes reactivar.
+          </p>
+          {suyo && suyo.clientes > 0 && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium text-[#c9ccd3]">Sus clientes ({suyo.clientes}) pasan a</span>
+              <select name="clientesPasanA" required defaultValue="" className="min-h-12 rounded-xl border border-borde bg-campo px-3 text-base text-texto">
+                <option value="">Elige un coach</option>
+                {coaches
+                  .filter((c) => c.coachId !== suyo.coachId)
+                  .map((c) => (
+                    <option key={c.coachId} value={c.coachId}>
+                      Coach {c.apodo}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <Campo etiqueta="Motivo" name="motivo" maxLength={200} required />
+        </Formulario>
+      </details>
+    );
+  };
 
   return (
     <>
@@ -60,6 +99,7 @@ export default async function Personas() {
                         <GenerarEnlace usuarioId={m.usuarioId} nombre={m.nombre} activa={m.estado === "activo"} />
                       </div>
                     )}
+                    {puedeDarDeBaja && m.usuarioId !== sesion.usuarioId && formularioDeBaja(m, rol)}
                   </li>
                 ))}
               </Filas>
@@ -95,9 +135,28 @@ export default async function Personas() {
         )}
       </Desplegable>
 
-      {sesion.permisos.includes("equipo.agregar") && (
+      {puedeDarDeBaja && (
         <Desplegable titulo="Agregar al equipo">
           <AgregarAlEquipo />
+        </Desplegable>
+      )}
+
+      {puedeDarDeBaja && anterioresEquipo.length > 0 && (
+        <Desplegable titulo="Bajas del equipo" cuenta={anterioresEquipo.length}>
+          <Filas>
+            {anterioresEquipo.map((b) => (
+              <li key={`${b.usuarioId}-${b.rol}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span>
+                  <span className="block font-semibold">{b.nombre}</span>
+                  <span className="text-sm text-texto-suave">{NOMBRE_ROL[b.rol]}</span>
+                </span>
+                <Formulario accion={reactivarEnEquipo} boton="Reactivar" variante="secundario">
+                  <input type="hidden" name="usuarioId" value={b.usuarioId} />
+                  <input type="hidden" name="rol" value={b.rol} />
+                </Formulario>
+              </li>
+            ))}
+          </Filas>
         </Desplegable>
       )}
     </>

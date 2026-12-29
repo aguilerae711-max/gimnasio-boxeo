@@ -26,7 +26,7 @@ export function Formulario({
   useEffect(() => {
     Object.entries(estado.valores ?? {}).forEach(([nombre, valor]) => {
       const campo = formulario.current?.elements.namedItem(nombre);
-      if (campo instanceof HTMLInputElement) campo.value = valor;
+      if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement || campo instanceof HTMLSelectElement) campo.value = valor;
     });
   }, [estado]);
   return (

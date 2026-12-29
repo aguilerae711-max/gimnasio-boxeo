@@ -33,6 +33,7 @@ db/migrations/       SQL versionado, aplicado en orden
 | `npm run acceso:enlace -- "Iván"` | Enlace de un solo uso (72 h) para activar una cuenta o cambiar la contraseña |
 | `npm run db:local` | Postgres en memoria con las migraciones, para probar sin tocar Neon |
 | `npm run seguridad:configurar` | Una vez: usuario de la app con RLS, clave de cifrado y respaldo nocturno en producción |
+| `npm run respaldo:actualizar` | Toca producción: actualiza la tarea del respaldo nocturno cuando cambia `respaldo/` y la corre una vez |
 | `npm run publicar` | Publica la versión de `package.json` (ver Versiones) |
 
 Para probar la app completa sin Neon: `npm run db:local` en una terminal y en otra
@@ -60,11 +61,12 @@ Para probar la app completa sin Neon: `npm run db:local` en una terminal y en ot
   `gs://gimnasio-boxeo-1656-respaldos/neon/gimnasio_AAAA-MM-DD_HHMM.sql.gz` por 90 días (más 30 de borrado suave).
   Neon además permite volver la base a cualquier momento reciente (restauración instantánea).
 
-Restaurar un respaldo en una rama nueva de Neon (nunca directo sobre producción):
+Restaurar un respaldo en una base vacía de una rama aparte de Neon (nunca directo sobre producción). El comando se niega
+si la base ya tiene datos y al final revisa tablas, migraciones y permisos:
 
 ```bash
 gcloud storage cp gs://gimnasio-boxeo-1656-respaldos/neon/<archivo>.sql.gz .
-gunzip -c <archivo>.sql.gz | psql "<cadena de conexión de la rama nueva>"
+RESTAURAR_EN="<cadena de conexión de la base vacía>" node scripts/ensayar-restauracion.mjs <archivo>.sql.gz
 ```
 
 ## Infraestructura (etapa de prueba)

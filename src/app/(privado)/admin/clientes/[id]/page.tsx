@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listaDeDias } from "@/modules/operacion/domain/Horario";
 import { estadoMembresia } from "@/modules/membresias/domain/Cuentas";
+import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, casosDePesajes } from "../../../../_servidor/contenedor";
 import { ResultadosPorPilar } from "../../../../_ui/Resultados";
@@ -14,7 +15,7 @@ import { requerirSesion } from "../../../../_servidor/sesion";
 import { Formulario } from "../../../../_ui/Formulario";
 import { Desplegable, Campo, Estado, Titulo } from "../../../../_ui/piezas";
 import { FormularioPerfilCliente } from "../../../perfil/FormularioPerfilCliente";
-import { reasignarCliente } from "./acciones";
+import { darDeBajaCliente, reactivarCliente, reasignarCliente } from "./acciones";
 
 const fecha = (d: Date) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "America/Mexico_City" }).format(d);
 
@@ -67,6 +68,9 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
         <span>{cliente.correo}</span>
         {cliente.telefono && <span>{cliente.telefono}</span>}
       </div>
+      {cliente.nacimiento && esMenorDeEdad(Fecha.de(cliente.nacimiento), hoy) && (
+        <p className="-mt-2 text-sm text-[#f1d9a8]">Menor de edad. {perfil.tutor ? `Autoriza: ${perfil.tutor}` : "Falta su madre, padre o tutor: anótalo en Perfil."}</p>
+      )}
 
       <div className="grid gap-5 md:grid-cols-2">
         <Desplegable titulo="Coach y turno" abierto>
@@ -218,6 +222,33 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
           ))}
         </ul>
       </Desplegable>
+
+      {sesion.permisos.includes("cliente.aprobar") && (cliente.estado === "activo" || cliente.estado === "pendiente") && (
+        <Desplegable titulo="Dar de baja">
+          <Formulario accion={darDeBajaCliente} boton="Confirmar baja" variante="secundario">
+            <input type="hidden" name="clienteId" value={id} />
+            <p className="text-sm text-texto-suave">Ya no podrá entrar como cliente. Sus pagos y evaluaciones se conservan y lo puedes reactivar.</p>
+            <Campo etiqueta="Motivo" name="motivo" maxLength={200} placeholder="Ej. se cambió de ciudad" required />
+          </Formulario>
+        </Desplegable>
+      )}
+      {sesion.permisos.includes("cliente.aprobar") && cliente.estado === "baja" && (
+        <Desplegable titulo="Reactivar" abierto>
+          <Formulario accion={reactivarCliente} boton="Reactivar cliente">
+            <input type="hidden" name="clienteId" value={id} />
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium text-[#c9ccd3]">Coach</span>
+              <select name="coachId" defaultValue={asignacion.coachId} className="min-h-12 rounded-xl border border-borde bg-campo px-3 text-base text-texto">
+                {coaches.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Coach {c.apodo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Formulario>
+        </Desplegable>
+      )}
     </>
   );
 }

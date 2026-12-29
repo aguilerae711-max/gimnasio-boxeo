@@ -45,7 +45,16 @@ describe("perfil del cliente", () => {
       fechaNacimiento: null,
       contactoEmergencia: "Mamá 5512345678",
       notasMedicas: null,
+      tutor: null,
     });
+  });
+
+  it("a un menor de edad le pide su tutor, hasta el día que cumple 18", () => {
+    const con = (fechaNacimiento: string, tutor: string) => perfilCliente({ fechaNacimiento, contactoEmergencia: "", notasMedicas: "", tutor }, hoy).tutor;
+    expect(() => con("2008-11-03", "")).toThrow(/menor de edad/);
+    expect(() => con("2008-11-03", "Rosa sin teléfono")).toThrow(/teléfono/);
+    expect(con("2008-11-03", " Rosa López  55 1234 5678 ")).toBe("Rosa López 55 1234 5678");
+    expect(con("2008-11-02", "")).toBeNull();
   });
 
   it("rechaza fechas de nacimiento imposibles", () => {

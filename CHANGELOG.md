@@ -7,6 +7,25 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.21.0] - 2026-12-29 · Bajas, privacidad y respaldo
+
+### Agregado
+
+- **Dar de baja y reactivar.** En Personas → Equipo, bajo cada persona, se le quita su rol con un motivo; si es coach con clientes, se elige qué coach los recibe y sale del horario. A los clientes se les da de baja desde su ficha. La sesión se cierra al momento, el historial se conserva y se puede reactivar con un botón.
+- Un coach dado de baja sigue en el cuadre de los meses en que tuvo movimientos, para poder cerrarlo con él.
+- **Aviso de privacidad** (borrador, falta la revisión de un abogado): se acepta al registrarse, con permiso expreso para peso, estatura y datos de salud. Quien ya era cliente lo acepta en Hoy.
+- **Menores de edad.** El registro pide fecha de nacimiento; si es menor, pide nombre y teléfono de su madre, padre o tutor (se guardan cifrados) y su autorización. La administración ve el recordatorio antes de aprobar.
+
+### Cambiado
+
+- Al generar un enlace de acceso nuevo, los anteriores de esa persona dejan de servir.
+- Desde un gimnasio ya no se puede generar un enlace para la cuenta del sistema; esa se restablece solo con el comando de terminal.
+- La conexión de la app ya no puede cambiar permisos, roles ni catálogos, ni dar el rol del sistema.
+
+### Corregido
+
+- El respaldo nocturno podía darse por bueno aunque se cortara a la mitad. Ahora se revisa completo antes de subirlo e incluye los permisos, sin los que una base restaurada no dejaba entrar a la app.
+
 ## [0.20.2] - 2026-12-29 · Permisos mínimos en Google Cloud
 
 ### Cambiado

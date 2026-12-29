@@ -1,5 +1,6 @@
 import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
-import { Fecha } from "@/shared/domain/Fecha";
+import { validarNacimiento, validarTutor } from "@/shared/domain/Edad";
+import type { Fecha } from "@/shared/domain/Fecha";
 
 const texto = (valor: string, max: number, campo: string): string | null => {
   const limpio = valor.trim();
@@ -12,25 +13,21 @@ export interface DatosPerfilCliente {
   fechaNacimiento: Fecha | null;
   contactoEmergencia: string | null;
   notasMedicas: string | null;
+  /** Madre, padre o tutor; solo para menores de edad. */
+  tutor: string | null;
 }
 
 /** Valida lo que escribe el cliente (o la administración) sobre su perfil. */
 export function perfilCliente(
-  entrada: { fechaNacimiento: string; contactoEmergencia: string; notasMedicas: string },
+  entrada: { fechaNacimiento: string; contactoEmergencia: string; notasMedicas: string; tutor?: string },
   hoy: Fecha,
 ): DatosPerfilCliente {
-  let fechaNacimiento: Fecha | null = null;
-  if (entrada.fechaNacimiento.trim()) {
-    fechaNacimiento = Fecha.de(entrada.fechaNacimiento.trim());
-    const anos = fechaNacimiento.diasHasta(hoy) / 365.25;
-    if (anos < 5 || anos > 100) {
-      throw new ErrorDeDominio("fecha_nacimiento", "Revisa la fecha de nacimiento.");
-    }
-  }
+  const fechaNacimiento = entrada.fechaNacimiento.trim() ? validarNacimiento(entrada.fechaNacimiento, hoy) : null;
   return {
     fechaNacimiento,
     contactoEmergencia: texto(entrada.contactoEmergencia, 120, "Contacto de emergencia"),
     notasMedicas: texto(entrada.notasMedicas, 500, "Notas médicas"),
+    tutor: validarTutor(fechaNacimiento, entrada.tutor ?? "", hoy),
   };
 }
 
