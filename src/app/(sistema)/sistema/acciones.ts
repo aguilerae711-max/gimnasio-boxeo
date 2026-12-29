@@ -6,7 +6,7 @@ import { AuditoriaPostgres } from "@/shared/infrastructure/comunes";
 import { baseDeDatos } from "@/shared/infrastructure/baseDeDatos";
 import { revalidatePath } from "next/cache";
 import type { TipoTarifa } from "@/modules/membresias/domain/Cuentas";
-import { casosDePagos } from "../../_servidor/contenedor";
+import { casosDeConexion, casosDePagos } from "../../_servidor/contenedor";
 import { CuentasPostgres } from "@/modules/acceso/infrastructure/AccesoPostgres";
 import {
   COOKIE_GIMNASIO,
@@ -24,6 +24,11 @@ const INTERFACES = {
   coach: "/coach",
   cliente: "/cliente",
 } as const;
+
+export interface EstadoDeLlave {
+  error?: string;
+  llave?: { id: string; llave: string };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const segura = process.env.NODE_ENV === "production";
@@ -125,4 +130,33 @@ export async function separarMiCuenta(_: EstadoFormulario, datos: FormData): Pro
     const mensaje = e instanceof Error ? e.message : "";
     return { error: /cuenta destino|coach con datos|no es la del sistema/.test(mensaje) ? mensaje : mensajeDeError(e) };
   }
+}
+
+/** Llave para la conexión de solo lectura. Se muestra una sola vez; la app guarda únicamente su huella. */
+export async function crearLlaveDeConexion(_: EstadoDeLlave, datos: FormData): Promise<EstadoDeLlave> {
+  const sesion = await requerirSistema();
+  const gimnasioId = String(datos.get("gimnasioId") ?? "");
+  if (!UUID.test(gimnasioId)) return { error: "Administración no válida." };
+  try {
+    const llave = await casosDeConexion(sesion.permisos).crearLlave.ejecutar({ usuarioId: sesion.usuarioId, gimnasioId });
+    revalidatePath("/sistema", "layout");
+    return { llave };
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+}
+
+/** Deja de servir al instante, sin publicar la app. */
+export async function cancelarLlaveDeConexion(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSistema();
+  const gimnasioId = String(datos.get("gimnasioId") ?? "");
+  const llaveId = String(datos.get("llaveId") ?? "");
+  if (!UUID.test(gimnasioId) || !UUID.test(llaveId)) return { error: "Llave no válida." };
+  try {
+    await casosDeConexion(sesion.permisos).cancelarLlave.ejecutar({ usuarioId: sesion.usuarioId, gimnasioId }, llaveId);
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath("/sistema", "layout");
+  return { ok: "Llave cancelada." };
 }

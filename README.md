@@ -69,6 +69,21 @@ gcloud storage cp gs://gimnasio-boxeo-1656-respaldos/neon/<archivo>.sql.gz .
 RESTAURAR_EN="<cadena de conexión de la base vacía>" node scripts/ensayar-restauracion.mjs <archivo>.sql.gz
 ```
 
+## Conexión de seguimiento
+
+Consulta de solo lectura para el agente de seguimiento (Coco). La llave va en el encabezado `Authorization: Bearer <llave>`:
+
+| Ruta | Responde |
+|---|---|
+| `GET /api/v1/conexion` | Si la llave sirve, cuándo vence y qué permite |
+| `GET /api/v1/seguimiento/resumen?fecha=AAAA-MM-DD` | Resumen del gimnasio y de cada coach al cierre de ese día; sin fecha, el de ayer |
+
+- El superadministrador crea y cancela las llaves en Sistema → la administración → Conexión con Coco. Duran 90 días y la app
+  guarda solo su huella SHA-256.
+- Límite de 60 consultas por hora por llave. Cada consulta queda en la auditoría (`conexion.consulta`).
+- Errores: `{ "error": "<código>", "mensaje": "…" }` con 400 (fecha), 401 (llave), 429 (límite) o 503 (reintentar en 15 minutos).
+- El formato está congelado en `src/modules/seguimiento/domain/contrato-v1.json` (ver las reglas en CLAUDE.md).
+
 ## Infraestructura (etapa de prueba)
 
 - **App:** Google Cloud Run, proyecto `gimnasio-boxeo-1656`, región `us-central1`.

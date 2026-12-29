@@ -66,6 +66,17 @@ if (salud.estado !== "ok" || salud.version !== version) {
   );
 }
 console.log(`✓ ${direccion}/api/salud responde ok con la versión ${version}.`);
+// La conexión de seguimiento debe seguir viva: con una llave inventada tiene que llegar a la base y rechazarla.
+const conexion = await fetch(`${direccion}/api/v1/seguimiento/resumen`, { headers: { Authorization: "Bearer dbc_prueba-de-publicacion" } })
+  .then(async (r) => ({ estado: r.status, ...(await r.json()) }))
+  .catch(() => ({}));
+if (conexion.estado !== 401 || conexion.error !== "llave_invalida") {
+  alto(
+    `La app responde, pero la conexión de seguimiento no: ${JSON.stringify(conexion)}. ` +
+      `Regresa a la anterior con: gcloud run services update-traffic ${SERVICIO} --to-revisions=${anterior}=100 --project=${PROYECTO} --region=${REGION}`,
+  );
+}
+console.log("✓ La conexión de seguimiento responde y rechaza llaves inventadas.");
 correr(`git push origin HEAD ${etiqueta}`);
 console.log(`\n✓ ${etiqueta} publicada como ${SERVICIO}-${sufijo}.`);
 console.log(`  Para regresar a otra versión: gcloud run services update-traffic ${SERVICIO} --to-revisions=${SERVICIO}-vX-Y-Z=100 --project=${PROYECTO} --region=${REGION}\n`);

@@ -5,10 +5,12 @@ import { requerirSistema } from "../../../../_servidor/sesion";
 import { nombreMes, pesos } from "../../../../_ui/formato";
 import { Logotipo } from "../../../../_ui/MarcaGimnasio";
 import { Fecha } from "@/shared/domain/Fecha";
-import { casosDePagos } from "../../../../_servidor/contenedor";
+import { casosDeConexion, casosDePagos } from "../../../../_servidor/contenedor";
 import { Formulario } from "../../../../_ui/Formulario";
 import { Campo } from "../../../../_ui/piezas";
+import { NuevaLlave } from "./NuevaLlave";
 import {
+  cancelarLlaveDeConexion,
   entrarAGimnasio,
   programarCuota,
   separarMiCuenta,
@@ -16,6 +18,7 @@ import {
 } from "../../acciones";
 import {
   describirTarifa,
+  fechaCorta,
   gimnasioDelSistema,
   gimnasiosDelSistema,
   Indicadores,
@@ -108,10 +111,11 @@ export default async function AdministracionEnElSistema({
     gimnasioDelSistema(id),
   ]);
   if (!g) notFound();
-  const [r, marca, tarifas] = await Promise.all([
+  const [r, marca, tarifas, llaves] = await Promise.all([
     resumenDeGimnasio(g, sesion, 12),
     marcaDe(g.id),
     casosDePagos(sesion.permisos, g.zonaHoraria).repositorio.tarifas(g.id),
+    casosDeConexion().llaves(g.id),
   ]);
   const proximoMes = Fecha.de(
     `${Fecha.hoyEn(g.zonaHoraria, new Date()).mes}-01`,
@@ -399,6 +403,35 @@ export default async function AdministracionEnElSistema({
           />
           <Campo etiqueta="Motivo" name="motivo" required />
         </Formulario>
+      </Seccion>
+
+      <Seccion
+        titulo="Conexión con Coco"
+        descripcion="Coco consulta un resumen diario de esta administración. Solo lee: sin nombres de clientes y sin importes."
+      >
+        {llaves.length === 0 ? (
+          <p className="mb-4 text-sm text-texto-suave">Sin llave. Nadie puede consultar.</p>
+        ) : (
+          <ul className="mb-4 divide-y divide-[#262932] text-sm">
+            {llaves.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-semibold">
+                    {l.vencida ? "Venció" : "Vence"} el {fechaCorta(l.expiraEn, g.zonaHoraria)}
+                  </p>
+                  <p className="text-xs text-texto-suave">
+                    {l.ultimaConsulta ? `Última consulta: ${fechaCorta(l.ultimaConsulta, g.zonaHoraria)}` : "Todavía no se usa"}
+                  </p>
+                </div>
+                <Formulario accion={cancelarLlaveDeConexion} boton="Cancelar llave" variante="secundario">
+                  <input type="hidden" name="gimnasioId" value={g.id} />
+                  <input type="hidden" name="llaveId" value={l.id} />
+                </Formulario>
+              </li>
+            ))}
+          </ul>
+        )}
+        <NuevaLlave gimnasioId={g.id} vigentes={llaves.map((l) => l.id)} />
       </Seccion>
 
       <Seccion

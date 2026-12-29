@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.22.0] - 2026-12-29 · Conexión con Coco
+
+### Agregado
+
+- Coco puede consultar un resumen diario del gimnasio y de cada coach. Solo lee: sin nombres de clientes, sin pesos y sin asistencia.
+- En Sistema → la administración aparece «Conexión con Coco»: ahí se crea la llave de 90 días, se ve cuándo se usó por última vez y se cancela al instante.
+- Las versiones nuevas de la app no cambian esta conexión: una prueba detiene la publicación si algo de su formato cambia.
+
 ## [0.21.2] - 2026-12-29 · Hora de Ciudad Juárez
 
 ### Corregido

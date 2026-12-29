@@ -1,0 +1,44 @@
+{
+  "contrato": "v1",
+  "fecha": "2027-03-31",
+  "generadoEn": "2027-04-01T14:47:03Z",
+  "zonaHoraria": "America/Ciudad_Juarez",
+  "gimnasio": {
+    "clientesActivos": 6,
+    "altasMes": 1,
+    "bajasMes": 1,
+    "pagosConfirmadosDia": 1,
+    "ingresoMesPorcentajeDelObjetivo": null,
+    "vencenEn7Dias": 2,
+    "vencidosSinRenovar3Dias": 2,
+    "retencionMes": { "vencieron": 4, "renovaron": 1, "enPlazo": 1 },
+    "evaluacionesMes": 5
+  },
+  "coaches": [
+    {
+      "coach": "Coach A",
+      "clientesActivos": 5,
+      "retencionMes": { "vencieron": 4, "renovaron": 1, "enPlazo": 1 },
+      "evaluacionesMes": 5,
+      "porcentajeDelIngresoMes": 80,
+      "promedioPilares": { "fuerza": 7, "velocidad": 6.5, "resistencia": 5.5, "estrategia": null },
+      "avancePilares": { "fuerza": 2, "velocidad": 0.5, "resistencia": 0.5, "estrategia": null }
+    },
+    {
+      "coach": "Coach B",
+      "clientesActivos": 1,
+      "retencionMes": { "vencieron": 0, "renovaron": 0, "enPlazo": 0 },
+      "evaluacionesMes": 0,
+      "porcentajeDelIngresoMes": 20,
+      "promedioPilares": null,
+      "avancePilares": null
+    }
+  ],
+  "sinDato": [
+    { "campo": "gimnasio.ingresoMesPorcentajeDelObjetivo", "motivo": "sin_objetivo_fijado" },
+    { "campo": "coaches[0].promedioPilares.estrategia", "motivo": "menos_de_5_clientes_evaluados" },
+    { "campo": "coaches[0].avancePilares.estrategia", "motivo": "menos_de_5_clientes_con_dos_evaluaciones" },
+    { "campo": "coaches[1].promedioPilares", "motivo": "menos_de_5_clientes_evaluados" },
+    { "campo": "coaches[1].avancePilares", "motivo": "menos_de_5_clientes_con_dos_evaluaciones" }
+  ]
+}

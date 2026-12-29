@@ -14,6 +14,12 @@ Todo cambio que llegue a producción queda versionado. Al terminar un cambio:
 Cambios de base de datos: siempre una migración nueva en `db/migrations/` (nunca editar una ya aplicada en Neon).
 Para regresar a una versión anterior: `gcloud run services update-traffic gimnasio-boxeo --to-revisions=gimnasio-boxeo-vX-Y-Z=100`. Solo de la v0.20.2 en adelante: las anteriores corren con una cuenta que ya no tiene permisos (y hasta la v0.20.0 traen una falla crítica de Next.js).
 
+## Conexión de seguimiento (`/api/v1`)
+
+- Las versiones nuevas de la app no deben afectarla. Dentro de v1 solo se agregan campos; quitar, renombrar o cambiar el significado de uno sale como v2, con al menos 90 días de convivencia.
+- `src/modules/seguimiento/domain/contrato-v1.json` es el contrato: su prueba detiene la publicación. No se edita para que pase; solo para campos nuevos.
+- Solo lectura. Sin asistencia, sin importes en pesos, sin nombres de clientes. Escribir por ahí requiere permiso expreso de Iván para cada acción.
+
 ## Seguridad
 
 - La app usa el usuario `app_gimnasio` (RLS). Toda consulta a tablas con `gimnasio_id` va dentro de `enGimnasio(...)`.

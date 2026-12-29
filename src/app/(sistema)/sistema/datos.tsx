@@ -41,7 +41,7 @@ export async function resumenDeGimnasio(g: GimnasioDelSistema, sesion: ContextoA
     enGimnasio(sql, g.id, (tx) => tx<{ id: string; accion: string; quien: string | null; creadoEn: Date }[]>`
       SELECT a.id::text, a.accion, u.nombre AS quien, a.creado_en AS "creadoEn"
       FROM auditoria a LEFT JOIN usuario u ON u.id = a.usuario_id
-      WHERE a.gimnasio_id = ${g.id} ORDER BY a.creado_en DESC LIMIT ${actividadMax}`),
+      WHERE a.gimnasio_id = ${g.id} AND a.accion <> 'conexion.consulta' ORDER BY a.creado_en DESC LIMIT ${actividadMax}`),
   ]);
   const ingresos = ingresosDelMes(confirmados, mes);
   const sistema = cargoDelSistema(tarifas, mes, ingresos);
@@ -70,6 +70,8 @@ export const ACCIONES: Record<string, string> = {
   "cliente.reasignado": "Reasignó un cliente a otro coach",
   "coach.perfil_actualizado": "Actualizó su perfil de coach",
   "comision.cambiada": "Cambió una comisión",
+  "conexion.llave_creada": "Creó una llave de conexión",
+  "conexion.llave_cancelada": "Canceló una llave de conexión",
   "cuadre.cerrado": "Cerró un cuadre",
   "equipo.agregado": "Agregó a alguien al equipo",
   "equipo.tambien_coach": "Se sumó como coach",

@@ -61,6 +61,8 @@ import { ConsultasEvaluacion, EvaluacionesPostgres } from "@/modules/evaluacion/
 import { ConsultasPesajes, cambiosDePeso, PesajesPostgres } from "@/modules/evaluacion/infrastructure/PesajesPostgres";
 import { CambiarTarifaSistema, CerrarCuadre, GuardarPlan, RegistrarPago, RevisarPago } from "@/modules/membresias/application/Pagos";
 import { ConsultasPagos, PagosPostgres } from "@/modules/membresias/infrastructure/PagosPostgres";
+import { CancelarLlave, ConsultarSeguimiento, CrearLlave } from "@/modules/seguimiento/application/Conexion";
+import { SeguimientoPostgres } from "@/modules/seguimiento/infrastructure/SeguimientoPostgres";
 import { almacenamientoDelEntorno } from "@/shared/infrastructure/almacenamiento";
 import { baseDeDatos } from "@/shared/infrastructure/baseDeDatos";
 import { cifradorDelEntorno } from "@/shared/infrastructure/cifrado";
@@ -91,6 +93,21 @@ export async function casosDeAcceso() {
     cambiarUsuario: new CambiarMiUsuario({ cuentas, auditoria: new AuditoriaPostgres(sql) }),
     cuenta: (usuarioId: string) => cuentas.porId(usuarioId),
   };
+}
+
+/** Conexión de solo lectura (/api/v1) y sus llaves. */
+export function casosDeConexion(permisos: readonly string[] = []) {
+  const sql = baseDeDatos();
+  const conexion = new SeguimientoPostgres(sql);
+  const d = {
+    conexion,
+    secretos: tokensAleatorios,
+    ids: idsAleatorios,
+    autorizacion: autorizacionConPermisos(permisos),
+    auditoria: new AuditoriaPostgres(sql),
+    reloj: relojDelSistema,
+  };
+  return { llaves: (gimnasioId: string) => conexion.llaves(gimnasioId), consultar: new ConsultarSeguimiento(d), crearLlave: new CrearLlave(d), cancelarLlave: new CancelarLlave(d) };
 }
 
 export function casosDeBajas(permisos: readonly string[]) {
