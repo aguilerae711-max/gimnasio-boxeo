@@ -5,12 +5,14 @@ import { estadoMembresia } from "@/modules/membresias/domain/Cuentas";
 import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
 import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
-import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, casosDePesajes } from "../../../../_servidor/contenedor";
+import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, casosDePesajes, casosDeSparring } from "../../../../_servidor/contenedor";
 import { ResultadosPorPilar } from "../../../../_ui/Resultados";
 import { EstadoMembresia, fechaCorta, pesos } from "../../../../_ui/formato";
 import { PanelPeso } from "../../../../_ui/PanelPeso";
 import { FormularioPago } from "../../../pagos/FormularioPago";
 import { registrarPesaje } from "../../../pagos/acciones";
+import { EstadoSparring, FotoPermiso } from "../../../../_ui/Sparring";
+import { quitarPermiso } from "../../../sparring/acciones";
 import { reiniciarPuntoDePartida } from "../../evaluacion/acciones";
 import { requerirSesion } from "../../../../_servidor/sesion";
 import { Formulario } from "../../../../_ui/Formulario";
@@ -46,6 +48,7 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
     consultasEvaluacion.historialDeCliente(sesion.gimnasioId, id),
     consultasEvaluacion.reinicios(sesion.gimnasioId, id),
   ]);
+  const [sparring] = sesion.permisos.includes("cliente.aprobar") ? await casosDeSparring(sesion.permisos).consultas.lista(sesion.gimnasioId, { clienteId: id }) : [];
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const membresia = estadoMembresia(periodos.get(id) ?? [], hoy);
   const franjaActual = asignacion.franjaId ? horario.franja(asignacion.franjaId) : null;
@@ -204,6 +207,20 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
             <input type="hidden" name="clienteId" value={id} />
             <Campo etiqueta="Motivo" name="motivo" placeholder="Ej. regreso tras lesión de hombro" required />
           </Formulario>
+        </Desplegable>
+      )}
+
+      {sparring && (
+        <Desplegable titulo="Sparring">
+          <p className="mb-3">
+            <EstadoSparring p={sparring} />
+          </p>
+          <FotoPermiso p={sparring} />
+          {sparring.conPermiso && (
+            <Formulario accion={quitarPermiso} boton="Quitar permiso" variante="secundario" className="mt-3">
+              <input type="hidden" name="clienteId" value={id} />
+            </Formulario>
+          )}
         </Desplegable>
       )}
 

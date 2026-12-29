@@ -11,7 +11,7 @@ export async function inscribirmeComoCliente(_: EstadoFormulario, datos: FormDat
   try {
     const r = await casosDeClientes()
       .inscribirme(sesion.permisos)
-      .ejecutar(sesion, { coachId: texto(datos, "coachId"), sexo: texto(datos, "sexo") as "F" | "M" | "", aceptaReglamento: datos.get("reglamento") === "si", aceptaPrivacidad: datos.get("privacidad") === "si" });
+      .ejecutar(sesion, { coachId: texto(datos, "coachId"), sexo: texto(datos, "sexo") as "F" | "M" | "", aceptaReglamento: datos.get("reglamento") === "si", aceptaPrivacidad: datos.get("privacidad") === "si", quiereSparring: datos.get("sparring") === "si" });
     revalidatePath("/", "layout");
     return {
       ok:

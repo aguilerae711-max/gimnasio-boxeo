@@ -80,7 +80,7 @@ describe("registro de clientes", () => {
     await expect(registrar.ejecutar({ ...datos, aceptaPrivacidad: false })).rejects.toThrow(/privacidad/);
     await expect(registrar.ejecutar({ ...datos, fechaNacimiento: "" })).rejects.toThrow(/nacimiento/);
     await registrar.ejecutar(datos);
-    expect(repo.registrados[0]).toMatchObject({ privacidadVersion: "borrador-1", fechaNacimiento: "1998-05-20", tutorCifrado: null });
+    expect(repo.registrados[0]).toMatchObject({ privacidadVersion: "borrador-2", fechaNacimiento: "1998-05-20", tutorCifrado: null });
   });
 
   it("un menor necesita tutor con teléfono y su autorización; se guarda cifrado", async () => {

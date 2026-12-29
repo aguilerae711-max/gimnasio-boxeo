@@ -5,6 +5,7 @@ import { Formulario } from "../../../_ui/Formulario";
 import { Campo, Titulo } from "../../../_ui/piezas";
 import { CasillaPrivacidad, EdadYTutor } from "../../../_ui/Privacidad";
 import { PaginaCorta } from "../../../_ui/MarcaGimnasio";
+import { CasillaSparring } from "../../../_ui/Sparring";
 import { registrarCliente } from "../../acciones";
 
 export const metadata = { title: "Registro" };
@@ -59,6 +60,7 @@ export default async function Registro({ params }: { params: Promise<{ codigo: s
             primera visita.
           </span>
         </label>
+        <CasillaSparring />
         <CasillaPrivacidad />
       </Formulario>
       <p className="text-sm text-texto-suave">

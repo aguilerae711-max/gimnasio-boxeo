@@ -2,7 +2,7 @@
  * Aviso de privacidad que acepta cada cliente. BORRADOR: falta que lo revise un abogado.
  * Al cambiar el texto se cambia la versión, y la app vuelve a pedir la aceptación.
  */
-export const AVISO_VIGENTE = "borrador-1";
+export const AVISO_VIGENTE = "borrador-2";
 
 /** Datos de quien responde por la información. Los da el dueño del gimnasio; mientras falten, la página lo dice. */
 export const RESPONSABLE: { nombre: string | null; domicilio: string | null; contacto: string | null } = {
@@ -16,7 +16,7 @@ export const AVISO: { titulo: string; parrafos: string[] }[] = [
     titulo: "Qué datos guardamos",
     parrafos: [
       "Para tu cuenta: nombre, correo, teléfono, fecha de nacimiento y tu contraseña protegida (nadie puede leerla).",
-      "Para tu entrenamiento: coach, horario, pagos y sus comprobantes, resultados de tus evaluaciones.",
+      "Para tu entrenamiento: coach, horario, pagos y sus comprobantes, resultados de tus evaluaciones. Si haces sparring, la foto de tu permiso firmado.",
       "Datos sensibles: peso, estatura, y las lesiones o condiciones médicas que tú decidas escribir. También tu contacto de emergencia y, si eres menor de edad, el de tu madre, padre o tutor.",
     ],
   },

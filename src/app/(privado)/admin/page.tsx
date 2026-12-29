@@ -2,10 +2,12 @@ import Link from "next/link";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
 import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
-import { casosDeBiblioteca, casosDeClientes, casosDePagos, casosDePesajes, casosDeSolicitudes, casosDeSolicitudesCoach } from "../../_servidor/contenedor";
+import { casosDeBiblioteca, casosDeClientes, casosDePagos, casosDePesajes, casosDeSolicitudes, casosDeSolicitudesCoach, casosDeSparring } from "../../_servidor/contenedor";
 import { direccionPublica, requerirSesion } from "../../_servidor/sesion";
 import { BOTON_WHATSAPP, fechaCorta, nombreMes, pesos, textoVencimiento, whatsapp } from "../../_ui/formato";
 import { BOTON, Desplegable, Filas, Tarjeta, Titulo } from "../../_ui/piezas";
+import { Formulario } from "../../_ui/Formulario";
+import { recibirPermiso } from "../sparring/acciones";
 import { atenderSolicitud, descartarSolicitudCoach, revisarCliente } from "./acciones";
 import { AprobarCoach } from "./AprobarCoach";
 
@@ -20,7 +22,8 @@ export default async function Hoy() {
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const pagos = casosDePagos(sesion.permisos, sesion.zonaHoraria);
   const biblioteca = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
-  const [registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso] = await Promise.all([
+  const [sparring, registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso] = await Promise.all([
+    casosDeSparring(sesion.permisos).consultas.lista(sesion.gimnasioId),
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId, "pendiente"),
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId, "activo"),
     casosDeSolicitudes(sesion.permisos).repositorio.pendientes(sesion.gimnasioId),
@@ -49,7 +52,8 @@ export default async function Hoy() {
     ...planesSiguiente.filter((p) => p.estado === "enviado").map((p) => ({ ...p, mes: siguiente })),
   ];
   const enlaceRegistro = `${await direccionPublica()}/registro`;
-  const total = registros.length + solicitudes.length + agendadas.length + aspirantes.length + porConfirmar.length + planesPorRevisar.length + porVencer.length;
+  const permisosPorRecibir = sparring.filter((p) => p.conPermiso && !p.recibido);
+  const total = permisosPorRecibir.length + registros.length + solicitudes.length + agendadas.length + aspirantes.length + porConfirmar.length + planesPorRevisar.length + porVencer.length;
 
   return (
     <>
@@ -110,6 +114,29 @@ export default async function Hoy() {
           <Link href="/admin/pagos" className={`${BOTON.secundario} mt-3`}>
             Revisar y confirmar
           </Link>
+        </Desplegable>
+      )}
+
+      {permisosPorRecibir.length > 0 && (
+        <Desplegable titulo="Permisos de sparring" cuenta={permisosPorRecibir.length} alerta nota="Falta recibir el papel">
+          <Filas>
+            {permisosPorRecibir.map((p) => (
+              <li key={p.clienteId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{p.nombre}</p>
+                  <p className="text-sm text-texto-suave">
+                    Coach {p.coach} ·{" "}
+                    <a href={`/api/permisos-sparring/${p.clienteId}`} target="_blank" rel="noreferrer">
+                      Ver foto
+                    </a>
+                  </p>
+                </div>
+                <Formulario accion={recibirPermiso} boton="Recibí el papel" variante="secundario">
+                  <input type="hidden" name="clienteId" value={p.clienteId} />
+                </Formulario>
+              </li>
+            ))}
+          </Filas>
         </Desplegable>
       )}
 

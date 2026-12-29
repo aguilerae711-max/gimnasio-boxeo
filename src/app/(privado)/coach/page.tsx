@@ -4,10 +4,11 @@ import { claveTurno, nombreEnDia, planVigente } from "@/modules/biblioteca/domai
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
-import { casosDeAcceso, casosDeBiblioteca, casosDeOperacion, casosDePagos } from "../../_servidor/contenedor";
+import { casosDeAcceso, casosDeBiblioteca, casosDeOperacion, casosDePagos, casosDeSparring } from "../../_servidor/contenedor";
 import { BOTON_WHATSAPP, fechaCorta, textoVencimiento, whatsapp } from "../../_ui/formato";
 import { direccionPublica, requerirSesion } from "../../_servidor/sesion";
 import { CopiarEnlace } from "../../_ui/CopiarEnlace";
+import { EstadoSparring, FotoPermiso } from "../../_ui/Sparring";
 import { Desplegable, Estado, Filas, Tarjeta, Titulo, Vacio } from "../../_ui/piezas";
 
 /** Día de la semana (0 = domingo) en la zona del gimnasio. */
@@ -30,7 +31,8 @@ export default async function HoyCoach() {
     operacion.repositorio.horario(sesion.gimnasioId),
   ]);
   if (!yo) redirect("/panel");
-  const [clientes, periodos] = await Promise.all([
+  const [sparring, clientes, periodos] = await Promise.all([
+    casosDeSparring(sesion.permisos).consultas.lista(sesion.gimnasioId, { coachId: yo.id }),
     operacion.consultas.clientesDelCoach(sesion.gimnasioId, yo.id),
     casosDePagos(sesion.permisos, sesion.zonaHoraria).consultas.periodos(sesion.gimnasioId),
   ]);
@@ -65,6 +67,8 @@ export default async function HoyCoach() {
     return id ? nombresRutinas.get(id) : null;
   };
   const porAprobar = clientes.filter((c) => c.estado === "pendiente").length;
+
+  const porFirmar = sparring.filter((p) => p.pidio && !p.conPermiso).length;
 
   return (
     <>
@@ -220,6 +224,27 @@ export default async function HoyCoach() {
         )}
         {sinFranja.length > 0 && <p className="mt-2 text-xs text-texto-suave">Los clientes sin franja aparecen en tus turnos cuando la administración se las asigna.</p>}
       </Desplegable>
+
+      {sparring.length > 0 && (
+        <Desplegable titulo="Sparring" cuenta={sparring.filter((p) => p.conPermiso).length} nota={porFirmar ? `${porFirmar} por firmar` : "con permiso"}>
+          <p className="mb-2 text-sm text-texto-suave">Haz firmar el permiso en papel, sube la foto y entrega el original en la administración.</p>
+          <Filas>
+            {sparring.map((p) => (
+              <li key={p.clienteId}>
+                <details>
+                  <summary className="flex min-h-12 cursor-pointer select-none items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 truncate font-semibold">{p.nombre}</span>
+                    <EstadoSparring p={p} />
+                  </summary>
+                  <div className="pb-4 pt-2">
+                    <FotoPermiso p={p} />
+                  </div>
+                </details>
+              </li>
+            ))}
+          </Filas>
+        </Desplegable>
+      )}
 
       {codigo && (
         <Desplegable titulo="Invitar a un cliente">

@@ -15,6 +15,8 @@ import {
 } from "@/modules/acceso/infrastructure/AccesoPostgres";
 import { RegistrarCliente, InscribirmeComoCliente, RevisarRegistroCliente } from "@/modules/clientes/application/RegistroDeClientes";
 import { AceptarPrivacidad, DarDeBajaCliente, ReactivarCliente } from "@/modules/clientes/application/VigenciaDeClientes";
+import { PermisoDeSparring } from "@/modules/clientes/application/PermisoDeSparring";
+import { SparringPostgres } from "@/modules/clientes/infrastructure/SparringPostgres";
 import { ClientesPostgres, ConsultasClientes } from "@/modules/clientes/infrastructure/ClientesPostgres";
 import { AtenderSolicitud, SolicitarClaseDePrueba } from "@/modules/clientes/application/SolicitudesDePrueba";
 import { SolicitudesPostgres } from "@/modules/clientes/infrastructure/SolicitudesPostgres";
@@ -142,6 +144,23 @@ export function casosDeClientes() {
         ids: idsAleatorios,
         reloj: relojDelSistema,
       }),
+  };
+}
+
+/** Quién puede hacer sparring: permiso firmado en papel, con foto que sube su coach. */
+export function casosDeSparring(permisos: readonly string[]) {
+  const sql = baseDeDatos();
+  const consultas = new SparringPostgres(sql);
+  return {
+    consultas,
+    permiso: new PermisoDeSparring({
+      permisos: consultas,
+      archivos: almacenamientoDelEntorno(),
+      autorizacion: autorizacionConPermisos(permisos),
+      auditoria: new AuditoriaPostgres(sql),
+      ids: idsAleatorios,
+      reloj: relojDelSistema,
+    }),
   };
 }
 

@@ -42,6 +42,9 @@ export class ClientesPostgres implements RepositorioClientes, RepositorioInscrip
         INSERT INTO perfil_cliente (cliente_id, gimnasio_id, sexo, fecha_nacimiento, tutor_cifrado, tutor_autorizo_en, actualizado_por)
         VALUES (${n.clienteId}, ${n.gimnasioId}, ${n.sexo}, ${n.fechaNacimiento}, ${n.tutorCifrado},
                 ${n.tutorCifrado ? n.reglamentoAceptadoEn : null}, ${n.usuarioId})`;
+      if (n.quiereSparring) {
+        await tx`INSERT INTO permiso_sparring (cliente_id, gimnasio_id, pedido_en) VALUES (${n.clienteId}, ${n.gimnasioId}, ${n.reglamentoAceptadoEn})`;
+      }
       if (n.medicionId && n.pesoKg) {
         await tx`
           INSERT INTO medicion_corporal (id, gimnasio_id, cliente_id, fecha, peso_kg, estatura_cm, origen, aproximado, registrado_por)
@@ -81,6 +84,9 @@ export class ClientesPostgres implements RepositorioClientes, RepositorioInscrip
       await tx`
         INSERT INTO perfil_cliente (cliente_id, gimnasio_id, sexo, actualizado_por)
         VALUES (${i.clienteId}, ${i.gimnasioId}, ${i.sexo}, ${i.usuarioId})`;
+      if (i.quiereSparring) {
+        await tx`INSERT INTO permiso_sparring (cliente_id, gimnasio_id, pedido_en) VALUES (${i.clienteId}, ${i.gimnasioId}, ${i.en})`;
+      }
     });
   }
 

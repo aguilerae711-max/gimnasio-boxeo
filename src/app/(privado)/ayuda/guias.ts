@@ -28,6 +28,7 @@ export const AYUDA: SeccionDeAyuda[] = [
           "Escribe tu nombre, correo, teléfono, fecha de nacimiento, tu rama (femenil o varonil) y una contraseña de al menos 10 caracteres.",
           "Peso y estatura son opcionales y pueden ser aproximados: en tu primera evaluación te pesamos y medimos.",
           "Si eres menor de edad, tu madre, padre o tutor escribe su nombre y teléfono y autoriza el registro.",
+          "Si quieres hacer sparring, marca la casilla: aceptas sus reglas y después firmas el permiso con tu coach.",
           "Acepta el reglamento, la responsiva y el aviso de privacidad. Tu registro queda “por aprobar”.",
           "Cuando la administración lo apruebe, verás tu registro aprobado en Hoy.",
         ],
@@ -36,7 +37,6 @@ export const AYUDA: SeccionDeAyuda[] = [
         titulo: "Tu rutina de hoy",
         pasos: [
           "En Hoy está el calendario con lo que preparó tu coach para cada día. Toca un día y ves su rutina completa. Tú decides qué días vienes.",
-          "Si hoy no te toca, te dice cuál es tu siguiente día.",
         ],
       },
       {
@@ -90,6 +90,14 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En Doy clases → Hoy ves tu turno de hoy con su rutina y sus clientes; abajo, tus turnos de la semana.",
           "Si un cliente tiene contacto de emergencia o notas médicas, ábrelas en “Emergencia y salud”.",
           "Los turnos los asigna la administración en el horario.",
+        ],
+      },
+      {
+        titulo: "Permisos de sparring",
+        pasos: [
+          "En Hoy → Sparring ves quién tiene permiso, quién lo pidió y le falta firmar, y quién no lo tiene.",
+          "Haz firmar el permiso en papel (si es menor de edad, lo firma su madre, padre o tutor), toca su nombre y sube la foto.",
+          "Entrega el papel en la administración: ahí marcan que lo recibieron.",
         ],
       },
       {
@@ -194,6 +202,14 @@ export const AYUDA: SeccionDeAyuda[] = [
           "Toca Aprobar si ya entregó su responsiva firmada; si no, Rechazar.",
           "Si es menor de edad, apruébalo solo cuando tengas la autorización firmada de su madre, padre o tutor.",
           "Cada decisión queda registrada con tu nombre.",
+        ],
+      },
+      {
+        titulo: "Recibir permisos de sparring",
+        pasos: [
+          "Cuando un coach sube la foto de un permiso, aparece en Hoy → Permisos de sparring.",
+          "Revisa la foto y, cuando te entregue el papel firmado, toca Recibí el papel.",
+          "Para quitar un permiso, abre la ficha del cliente → Sparring.",
         ],
       },
       {

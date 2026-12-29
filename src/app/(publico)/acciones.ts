@@ -86,6 +86,7 @@ export async function registrarCliente(_: EstadoFormulario, datos: FormData): Pr
       fechaNacimiento: valores.fechaNacimiento,
       tutor: valores.tutor,
       autorizaTutor: datos.get("autorizaTutor") === "si",
+      quiereSparring: datos.get("sparring") === "si",
     });
     const sesion = await (await casosDeAcceso()).iniciarSesion.ejecutar(correo, clave);
     await guardarSesion(sesion.token, sesion.expiraEn);

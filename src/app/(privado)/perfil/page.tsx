@@ -2,6 +2,7 @@ import { casosDeAcceso, casosDeEvaluacion, casosDeOperacion } from "../../_servi
 import { definirPin } from "../admin/evaluacion/acciones";
 import { esSuperadministrador, requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
+import { CasillaSparring } from "../../_ui/Sparring";
 import { CasillaPrivacidad } from "../../_ui/Privacidad";
 import { Desplegable, Campo, Titulo } from "../../_ui/piezas";
 import { cambiarMiUsuario, guardarPerfilCoach, inscribirmeComoCliente, tambienDoyClases } from "./acciones";
@@ -75,6 +76,7 @@ export default async function Perfil() {
               <input type="checkbox" name="reglamento" value="si" required className="mt-1 h-5 w-5 accent-[#d7263d]" />
               <span>Leí y acepto el reglamento del gimnasio y la responsiva de riesgos.</span>
             </label>
+            <CasillaSparring />
             <CasillaPrivacidad />
           </Formulario>
         </Desplegable>

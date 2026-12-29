@@ -28,6 +28,8 @@ export interface DatosRegistro {
   fechaNacimiento: string;
   tutor?: string;
   autorizaTutor?: boolean;
+  /** Quiere hacer sparring y acepta sus reglas; el permiso se firma después con su coach. */
+  quiereSparring?: boolean;
   /** Para su división de peso. Peso y estatura son opcionales y pueden ser aproximados. */
   sexo: Sexo | "";
   pesoKg?: number | null;
@@ -93,6 +95,7 @@ export class RegistrarCliente {
       privacidadVersion: AVISO_VIGENTE,
       fechaNacimiento: nacimiento.valor,
       tutorCifrado: tutor && this.cifrador().cifrar(tutor),
+      quiereSparring: Boolean(datos.quiereSparring),
     };
     await this.clientes.registrar(nuevo);
     return { clienteId: nuevo.clienteId, usuarioId: nuevo.usuarioId, correo };
@@ -108,7 +111,7 @@ export class InscribirmeComoCliente {
     private readonly d: { inscripciones: RepositorioInscripciones; autorizacion: Autorizacion; auditoria: Auditoria; ids: GeneradorDeIds; reloj: Reloj },
   ) {}
 
-  async ejecutar(actor: Actor, datos: { coachId: string; sexo: Sexo | ""; aceptaReglamento: boolean; aceptaPrivacidad: boolean }) {
+  async ejecutar(actor: Actor, datos: { coachId: string; sexo: Sexo | ""; aceptaReglamento: boolean; aceptaPrivacidad: boolean; quiereSparring?: boolean }) {
     if (datos.sexo !== "F" && datos.sexo !== "M") {
       throw new ErrorDeDominio("sexo", "Indica si compites en la rama femenil o varonil.");
     }
@@ -134,6 +137,7 @@ export class InscribirmeComoCliente {
       en: this.d.reloj.ahora(),
       sexo: datos.sexo,
       privacidadVersion: AVISO_VIGENTE,
+      quiereSparring: Boolean(datos.quiereSparring),
     });
     await this.d.auditoria.registrar({
       gimnasioId: actor.gimnasioId,

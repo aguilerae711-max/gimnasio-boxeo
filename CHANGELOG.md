@@ -7,6 +7,20 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.24.0] - 2026-12-29 · Permiso de sparring
+
+### Agregado
+
+- **Al inscribirse** hay una casilla opcional, «Quiero hacer sparring»: ahí se aceptan las reglas y el equipo de protección.
+- **El coach ve quién tiene permiso y quién no**, en Hoy → Sparring. Hace firmar el papel, sube la foto y lo entrega en la administración.
+- **La administración** ve la foto en Hoy, marca «Recibí el papel» y puede quitar un permiso desde la ficha del cliente.
+- La foto solo la ven la administración y el coach de ese cliente. En el celular se achica antes de enviarse.
+
+### Cambiado
+
+- La rutina del viernes ya no trae las advertencias de equipo y permisos.
+- El aviso de privacidad menciona la foto del permiso, así que cada cliente lo acepta de nuevo.
+
 ## [0.23.0] - 2026-12-29 · Calendario de rutinas
 
 ### Agregado

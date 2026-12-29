@@ -26,6 +26,7 @@ export interface NuevoCliente {
   fechaNacimiento: string;
   /** Madre, padre o tutor de un menor (nombre y teléfono), ya cifrado; null si es mayor de edad. */
   tutorCifrado: string | null;
+  quiereSparring: boolean;
 }
 
 /** Alguien del equipo que ya tiene cuenta se inscribe también como cliente. */
@@ -39,6 +40,7 @@ export interface InscripcionDeUsuario {
   en: Date;
   sexo: "F" | "M";
   privacidadVersion: string;
+  quiereSparring: boolean;
 }
 
 export interface RepositorioVigencia {
