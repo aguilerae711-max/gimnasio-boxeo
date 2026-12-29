@@ -17,7 +17,7 @@ export class Fecha {
     return new Fecha(valor);
   }
 
-  /** Día actual en la zona horaria indicada (ej. America/Mexico_City). */
+  /** Día actual en la zona horaria indicada (ej. America/Ciudad_Juarez). */
   static hoyEn(zonaHoraria: string, ahora: Date): Fecha {
     const partes = new Intl.DateTimeFormat("en-CA", {
       timeZone: zonaHoraria,

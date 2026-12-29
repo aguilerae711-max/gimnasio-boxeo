@@ -5,6 +5,7 @@ import type { Actor, Auditoria, Autorizacion, Cifrador, GeneradorDeIds, Reloj } 
 import { normalizarCorreo, validarClaveNueva } from "@/modules/acceso/domain/Credenciales";
 import type { HashDeClaves } from "@/modules/acceso/application/puertos";
 import { validarEstatura, validarPeso, type Sexo } from "@/modules/evaluacion/domain/Composicion";
+import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
 import { AVISO_VIGENTE } from "../domain/AvisoDePrivacidad";
 import { REGLAMENTO_VIGENTE, revisarSolicitud, validarNombre, validarTelefono, type Decision } from "../domain/SolicitudCliente";
 import type { RepositorioClientes, RepositorioInscripciones } from "./puertos";
@@ -61,7 +62,7 @@ export class RegistrarCliente {
     }
     exigirPrivacidad(datos.aceptaPrivacidad);
     if (!datos.fechaNacimiento.trim()) throw new ErrorDeDominio("fecha_nacimiento", "Escribe tu fecha de nacimiento.");
-    const hoy = Fecha.hoyEn("America/Mexico_City", this.reloj.ahora());
+    const hoy = Fecha.hoyEn(ZONA_PREDETERMINADA, this.reloj.ahora());
     const nacimiento = validarNacimiento(datos.fechaNacimiento, hoy);
     const tutor = validarTutor(nacimiento, datos.tutor ?? "", hoy);
     if (tutor && !datos.autorizaTutor) {

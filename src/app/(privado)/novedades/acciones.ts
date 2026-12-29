@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import type { Audiencia, TipoPublicacion } from "@/modules/novedades/domain/Novedades";
+import { instanteEn } from "@/shared/domain/Zona";
 import { casosDeNovedades } from "../../_servidor/contenedor";
 import { lectorDe, mensajeDeError, requerirSesion, type EstadoFormulario } from "../../_servidor/sesion";
 
 const texto = (datos: FormData, campo: string) => String(datos.get(campo) ?? "").trim();
 
-/** "2026-11-28T10:00" (hora local del gimnasio, México sin horario de verano) → Date. */
-const fechaLocal = (valor: string) => (valor ? new Date(`${valor}:00-06:00`) : null);
+/** "2026-11-28T10:00" (hora del gimnasio) → Date. */
+const fechaLocal = (valor: string, zona: string) => (valor ? instanteEn(zona, valor) : null);
 
 function refrescar() {
   revalidatePath("/novedades");
@@ -25,9 +26,9 @@ export async function publicar(_: EstadoFormulario, datos: FormData): Promise<Es
       cuerpo: valores.cuerpo,
       audiencia: texto(datos, "audiencia") as Audiencia,
       fijada: datos.get("fijada") === "si",
-      expiraEn: fechaLocal(texto(datos, "expira")),
-      inicio: fechaLocal(texto(datos, "inicio")),
-      fin: fechaLocal(texto(datos, "fin")),
+      expiraEn: fechaLocal(texto(datos, "expira"), sesion.zonaHoraria),
+      inicio: fechaLocal(texto(datos, "inicio"), sesion.zonaHoraria),
+      fin: fechaLocal(texto(datos, "fin"), sesion.zonaHoraria),
       lugar: valores.lugar,
       cupo: texto(datos, "cupo") ? Number(texto(datos, "cupo")) : null,
       requiereInscripcion: datos.get("inscripcion") === "si",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { baseDeDatos } from "@/shared/infrastructure/baseDeDatos";
+import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
 import { requerirSistema } from "../../_servidor/sesion";
 import { nombreMes, pesos } from "../../_ui/formato";
 import { versionVisible } from "../../version";
@@ -29,7 +30,7 @@ export default async function PanelDelSistema() {
   // En la base local de pruebas no existe la tabla de migraciones: entonces no se muestra el número.
   const migraciones = await baseDeDatos()<{ n: number }[]>`SELECT count(*)::int AS n FROM schema_migraciones`.then(([f]) => f.n).catch(() => null);
   const filas = await Promise.all(gimnasios.map((g) => resumenDeGimnasio(g, sesion)));
-  const zona = gimnasios[0]?.zonaHoraria ?? "America/Mexico_City";
+  const zona = gimnasios[0]?.zonaHoraria ?? ZONA_PREDETERMINADA;
 
   const total = (f: (x: (typeof filas)[number]) => number) => filas.reduce((t, x) => t + f(x), 0);
   const actividad = filas

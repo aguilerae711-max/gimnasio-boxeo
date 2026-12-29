@@ -159,7 +159,7 @@ export default async function Hoy() {
                 <div className="min-w-0">
                   <p className="font-semibold">{s.nombre}</p>
                   <p className="text-sm text-texto-suave">
-                    {s.telefono} · agendada el {fechaCorta(s.agendadaEn.toISOString().slice(0, 10))}
+                    {s.telefono} · agendada el {fechaCorta(Fecha.hoyEn(sesion.zonaHoraria, s.agendadaEn).valor)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

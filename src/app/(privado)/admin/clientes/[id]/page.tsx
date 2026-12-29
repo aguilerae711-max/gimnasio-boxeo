@@ -4,6 +4,7 @@ import { listaDeDias } from "@/modules/operacion/domain/Horario";
 import { estadoMembresia } from "@/modules/membresias/domain/Cuentas";
 import { esMenorDeEdad } from "@/shared/domain/Edad";
 import { Fecha } from "@/shared/domain/Fecha";
+import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
 import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, casosDePesajes } from "../../../../_servidor/contenedor";
 import { ResultadosPorPilar } from "../../../../_ui/Resultados";
 import { EstadoMembresia, fechaCorta, pesos } from "../../../../_ui/formato";
@@ -17,7 +18,7 @@ import { Desplegable, Campo, Estado, Titulo } from "../../../../_ui/piezas";
 import { FormularioPerfilCliente } from "../../../perfil/FormularioPerfilCliente";
 import { darDeBajaCliente, reactivarCliente, reasignarCliente } from "./acciones";
 
-const fecha = (d: Date) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "America/Mexico_City" }).format(d);
+const fecha = (d: Date) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: ZONA_PREDETERMINADA }).format(d);
 
 export default async function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
   const sesion = await requerirSesion("cliente.ver_todos");

@@ -23,7 +23,8 @@ export function CasillaPrivacidad() {
 
 function esMenor(texto: string): boolean {
   try {
-    return esMenorDeEdad(Fecha.de(texto), Fecha.hoyEn("America/Mexico_City", new Date()));
+    // La fecha del propio celular: algunos equipos viejos no conocen la zona de Juárez. El servidor vuelve a revisar.
+    return esMenorDeEdad(Fecha.de(texto), Fecha.hoyEn(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date()));
   } catch {
     return false;
   }

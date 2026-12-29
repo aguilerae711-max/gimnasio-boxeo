@@ -85,7 +85,7 @@ describe("repositorios en Postgres", () => {
     });
     const { token } = await entrar.ejecutar("ivan@gym.mx", "jab cruzado gancho");
     const contexto = await sesiones.contexto(tokensAleatorios.huella(token));
-    expect(contexto).toMatchObject({ nombre: "Iván", gimnasioId: GIMNASIO, zonaHoraria: "America/Mexico_City" });
+    expect(contexto).toMatchObject({ nombre: "Iván", gimnasioId: GIMNASIO, zonaHoraria: "America/Ciudad_Juarez" });
     expect(contexto!.roles.sort()).toEqual(["admin", "coach", "superadmin"]);
     expect(contexto!.permisos).toContain("comision.cambiar");
     const [h] = await sql<{ hash_clave: string }[]>`SELECT hash_clave FROM usuario WHERE id = ${IVAN}`;
@@ -142,7 +142,7 @@ describe("repositorios en Postgres", () => {
       new AuditoriaPostgres(sql),
       relojDeNoviembre,
       idsAleatorios,
-      "America/Mexico_City",
+      "America/Ciudad_Juarez",
     ).ejecutar({ usuarioId: IVAN, gimnasioId: GIMNASIO }, { coachId: mike.id, porcentaje: 55, vigenteDesde: "2026-12-01", motivo: "Grupo avanzado" });
 
     const politica = new PoliticaComision(await repo.delGimnasio(GIMNASIO));

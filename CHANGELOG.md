@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.21.2] - 2026-12-29 · Hora de Ciudad Juárez
+
+### Corregido
+
+- La app usaba la hora de la Ciudad de México. Ahora usa la de Ciudad Juárez, también con su horario de verano: el día cambia a medianoche y no a las 11 de la noche en invierno.
+- Los eventos de Novedades guardan bien su hora todo el año. Los que ya estaban conservan la hora que se escribió.
+- La fecha de «agendada el» en las clases de prueba podía salir un día adelantada por la tarde.
+
 ## [0.21.1] - 2026-12-29 · La semana del coach Mike
 
 ### Agregado

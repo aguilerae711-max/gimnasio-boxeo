@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NOMBRE_TIPO } from "@/modules/novedades/domain/Novedades";
 import { ConsultasNovedades } from "@/modules/novedades/infrastructure/NovedadesPostgres";
 import { baseDeDatos } from "@/shared/infrastructure/baseDeDatos";
+import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
 import { casosDeSolicitudes } from "./_servidor/contenedor";
 import { GIMNASIO_PUBLICO as GIMNASIO, marcaDe } from "./_servidor/marca";
 import { Logotipo } from "./_ui/MarcaGimnasio";
@@ -101,7 +102,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <h3 className="font-titulos text-xl font-bold uppercase">{a.titulo}</h3>
               {a.inicio && (
                 <p className="text-sm font-semibold">
-                  {new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" }).format(a.inicio)}
+                  {new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: ZONA_PREDETERMINADA }).format(a.inicio)}
                   {a.lugar ? ` · ${a.lugar}` : ""}
                 </p>
               )}

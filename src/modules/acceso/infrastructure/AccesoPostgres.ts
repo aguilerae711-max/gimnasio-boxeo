@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import type postgres from "postgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
+import { ZONA_PREDETERMINADA } from "@/shared/domain/Zona";
 import type {
   Cuenta,
   HashDeClaves,
@@ -193,7 +194,7 @@ export class SesionesPostgres implements RepositorioSesiones {
       usuarioId: u.id,
       nombre: u.nombre,
       gimnasioId: delGimnasio?.gimnasio_id ?? null,
-      zonaHoraria: delGimnasio?.zona_horaria ?? "America/Mexico_City",
+      zonaHoraria: delGimnasio?.zona_horaria ?? ZONA_PREDETERMINADA,
       roles: [...new Set(filas.map((f) => f.rol))],
       permisos: [...new Set(filas.flatMap((f) => (f.permiso ? [f.permiso] : [])))],
       vioBienvenida: u.bienvenida_vista_en !== null,
