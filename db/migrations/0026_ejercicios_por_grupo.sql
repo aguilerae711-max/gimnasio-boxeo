@@ -1,5 +1,5 @@
 -- Segundo nivel de clasificación dentro de cada pilar, y los ejercicios que faltaban:
--- barra de dominadas, isométricos, juego de pies y defensa por técnica.
+-- barra de dominadas, potencia con barra, piernas y cadera, isométricos, juego de pies y defensa por técnica.
 ALTER TABLE ejercicio ADD COLUMN grupo text CHECK (length(grupo) BETWEEN 1 AND 60);
 
 SELECT set_config('app.gimnasio_id', '00000000-0000-4000-8000-000000000101', true);
@@ -7,10 +7,10 @@ SELECT set_config('app.gimnasio_id', '00000000-0000-4000-8000-000000000101', tru
 -- Los básicos que ya existen; si la administración les cambió el pilar, se quedan como están.
 UPDATE ejercicio e SET grupo = t.grupo
 FROM (VALUES
-  ('fuerza',      'Press militar',              'Mancuernas'),
-  ('fuerza',      'Remo con mancuerna',         'Mancuernas'),
+  ('fuerza',      'Press militar',              'Barra y mancuernas'),
+  ('fuerza',      'Remo con mancuerna',         'Barra y mancuernas'),
   ('fuerza',      'Lagartijas',                 'Peso corporal'),
-  ('fuerza',      'Sentadillas',                'Peso corporal'),
+  ('fuerza',      'Sentadillas',                'Piernas y cadera'),
   ('fuerza',      'Plancha y abdomen',          'Peso corporal'),
   ('fuerza',      'Gobernadora',                'Golpeo'),
   ('velocidad',   'Juego de pies',              'Juego de pies · Pasos'),
@@ -46,6 +46,24 @@ FROM (VALUES
   ('fuerza', 'Barra de dominadas', 'Dominadas con ayuda',      'inicial',    'Con liga o con un compañero que te apoye en la subida. Baja tú solo y despacio.'),
   ('fuerza', 'Barra de dominadas', 'Dominadas negativas',      'inicial',    'Empieza arriba, con la barbilla sobre la barra, y baja en 3 a 5 segundos. Sirve para llegar a tu primera dominada.'),
   ('fuerza', 'Barra de dominadas', 'Elevación de piernas en barra', 'intermedio', 'Colgado, sube las rodillas o las piernas estiradas hasta la cadera y baja sin balancearte.'),
+
+  -- Un extremo de la barra fijo en el piso o en una esquina; el peso va en el otro.
+  ('fuerza', 'Potencia con barra', 'Empuje de barra a un brazo', 'intermedio', 'Con un extremo de la barra fijo en el piso y peso en el otro, empújala desde el hombro al frente y arriba. Rápido al subir, lento al bajar. Ej.: 4 × 6 por brazo.'),
+  ('fuerza', 'Potencia con barra', 'Empuje de barra con giro de cadera', 'avanzado', 'La misma barra fija al piso: empieza de lado, gira el pie de atrás y la cadera, y termina el empuje como un recto. Ej.: 4 × 5 por lado.'),
+  ('fuerza', 'Potencia con barra', 'Giros con barra',           'intermedio', 'Barra fija al piso, tomada con las dos manos al frente: llévala de un lado al otro girando pies y cadera, sin doblar la espalda. Ej.: 3 × 8 por lado.'),
+  ('fuerza', 'Potencia con barra', 'Sentadilla con giro de cadera', 'avanzado', 'Con peso al pecho, baja en sentadilla y, al subir, gira la cadera y el pie de atrás hacia un lado. Alterna los lados. Ej.: 3 × 6 por lado.'),
+
+  ('fuerza', 'Piernas y cadera', 'Sentadilla con peso',       'intermedio', 'Con barra en la espalda alta o mancuerna al pecho. Baja con la espalda recta y los talones en el piso. Ej.: 4 × 8.'),
+  ('fuerza', 'Piernas y cadera', 'Peso muerto',               'intermedio', 'Barra pegada a las piernas y espalda recta; empuja el piso y termina con la cadera al frente, sin arquearte. Ej.: 4 × 6.'),
+  ('fuerza', 'Piernas y cadera', 'Peso muerto rumano',        'intermedio', 'Rodillas apenas flexionadas: lleva la cadera hacia atrás y baja la barra hasta media pierna. Trabaja la parte de atrás del muslo. Ej.: 3 × 8.'),
+  ('fuerza', 'Piernas y cadera', 'Empuje de cadera con barra', 'intermedio', 'Espalda alta recostada en un banco y la barra sobre la cadera, con una toalla o colchoneta. Sube hasta alinear el cuerpo y aprieta arriba. Ej.: 4 × 8.'),
+  ('fuerza', 'Piernas y cadera', 'Zancadas con peso',         'intermedio', 'Paso largo al frente con mancuernas o barra; baja la rodilla de atrás cerca del piso y regresa. Ej.: 3 × 8 por pierna.'),
+  ('fuerza', 'Piernas y cadera', 'Patitos',                   'intermedio', 'Camina en cuclillas, con el pecho arriba y la guardia puesta, sin levantarte entre pasos. Ej.: 3 × 10 m.'),
+  ('fuerza', 'Piernas y cadera', 'Patitos con peso',          'avanzado',   'Patitos con una mancuerna o un disco al pecho. Agrega peso cuando completes la distancia sin él. Ej.: 3 × 10 m con 5 kg.'),
+  ('fuerza', 'Piernas y cadera', 'Elevación de talones',      'inicial',    'Sube a la punta de los pies, aguanta un segundo y baja despacio, con o sin peso. Fortalece la pantorrilla para el juego de pies. Ej.: 3 × 15.'),
+
+  ('fuerza', 'Barra y mancuernas', 'Press de banca',          'intermedio', 'Acostado en el banco, baja la barra al pecho con control y empuja. Con un compañero al pendiente. Ej.: 4 × 8.'),
+  ('fuerza', 'Barra y mancuernas', 'Remo con barra',          'intermedio', 'Inclinado y con la espalda recta, jala la barra hacia el ombligo y baja despacio. Ej.: 4 × 8.'),
 
   ('fuerza', 'Isométricos', 'Dominada sostenida',            'avanzado',   'Sube y quédate con la barbilla sobre la barra, hombros abajo. Ej.: 3 × 10 s.'),
   ('fuerza', 'Isométricos', 'Colgado en barra',              'inicial',    'Brazos estirados y hombros activos, sin encogerlos. Fortalece agarre y antebrazo. Ej.: 3 × 20 s.'),
@@ -96,7 +114,9 @@ WHERE NOT EXISTS (
 INSERT INTO ejercicio_alias (ejercicio_id, gimnasio_id, nombre)
 SELECT e.id, e.gimnasio_id, a.alias FROM ejercicio e JOIN (VALUES
   ('Dominadas agarre prono', 'Pull-up'), ('Dominadas agarre supino', 'Chin-up'), ('Sentadilla en pared', 'Silla en pared'),
-  ('Pivoteo con el pie de adelante', 'Pivot'), ('Entrada y salida', 'In and out'), ('Paso en L', 'L-step'), ('Cambio de guardia', 'Switch'),
+  ('Empuje de barra a un brazo', 'Landmine press'), ('Empuje de barra a un brazo', 'Empuje en ángulo'), ('Giros con barra', 'Landmine rotacional'),
+  ('Peso muerto', 'Deadlift'), ('Empuje de cadera con barra', 'Hip thrust'), ('Zancadas con peso', 'Desplantes'), ('Patitos', 'Caminata de pato'),
+  ('Elevación de talones', 'Pantorrilla'), ('Pivoteo con el pie de adelante', 'Pivot'), ('Entrada y salida', 'In and out'), ('Paso en L', 'L-step'), ('Cambio de guardia', 'Switch'),
   ('Cabeceo hacia afuera', 'Slip por fuera'), ('Cabeceo hacia adentro', 'Slip por dentro'), ('Cabeceo en U', 'Rolado'), ('Cabeceo en U', 'Bob and weave'),
   ('Esquiva hacia atrás', 'Pull back'), ('Agacharse', 'Duck'), ('Desvío de recto', 'Parry'), ('Defensa de hombro', 'Shoulder roll'), ('Amarre', 'Clinch')
 ) AS a(nombre, alias) ON a.nombre = e.nombre AND e.es_basico

@@ -12,6 +12,8 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 ### Agregado
 
 - **Barra de dominadas**: un ejercicio por agarre, y también con peso, con ayuda y negativas.
+- **Potencia con barra**: empuje a un brazo con la barra fija al piso, con giro de cadera, giros y sentadilla con giro.
+- **Piernas y cadera**: sentadilla con peso, peso muerto, empuje de cadera en banco, zancadas, y patitos con y sin peso.
 - **Isométricos** en fuerza y en resistencia: dominada sostenida, planchas, sentadilla en pared, guardia sostenida y más.
 - **Juego de pies por técnica**: pasos, pivoteos, y ángulos y salidas. El control del ring quedó en estrategia.
 - **Defensa por técnica**: cabeceos y esquivas, bloqueos y desvíos, y contragolpe.

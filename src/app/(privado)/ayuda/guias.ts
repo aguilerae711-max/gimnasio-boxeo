@@ -112,7 +112,7 @@ export const AYUDA: SeccionDeAyuda[] = [
         titulo: "Armar tus rutinas",
         pasos: [
           "En Rutinas arma lo que harás en un turno de 2 horas: bloques por pilar (calentamiento, fuerza, velocidad, resistencia, estrategia, enfriamiento) con sus minutos o rounds; cada bloque te sugiere los ejercicios de ese pilar.",
-          "En cada bloque agrega ejercicios de la biblioteca; salen por grupo: barra de dominadas, isométricos, juego de pies, defensa…",
+          "En cada bloque agrega ejercicios de la biblioteca; salen por grupo: potencia con barra, dominadas, piernas y cadera, isométricos, juego de pies, defensa…",
           "Junto a cada ejercicio anota cuánto: 3 × 8, 3 × 30 s o, con peso, 3 × 6 con 10 kg.",
           "La rutina no puede pasar de 120 minutos; la app te dice cuánto llevas.",
         ],
