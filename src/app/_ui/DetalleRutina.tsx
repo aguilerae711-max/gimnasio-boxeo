@@ -1,18 +1,24 @@
 import { partesConHora } from "@/modules/biblioteca/domain/Planes";
+import type { ComoHacerlo } from "@/modules/biblioteca/infrastructure/BibliotecaPostgres";
 import { COLOR_ENFOQUE, TIPO_BLOQUE } from "./formato";
+import { ComoSeHace } from "./Ilustracion";
 
 export interface BloqueVisible {
   tipo: string;
   minutos: number;
   rounds: number | null;
   descripcion: string;
-  elementos: { ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string }[];
+  elementos: { ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como?: ComoHacerlo | null }[];
 }
 
 const MODALIDAD: Record<string, string> = { individual: "", parejas: "en parejas", grupal: "en grupo" };
 
+const Detalle = ({ e }: { e: { detalle: string; modalidad: string } }) => (
+  <span className="text-texto-suave">{[e.detalle, MODALIDAD[e.modalidad]].filter(Boolean).join(" · ")}</span>
+);
+
 /**
- * La rutina de arriba a abajo: cuánto dura cada parte, qué se trabaja y sus ejercicios.
+ * La rutina de arriba a abajo: cuánto dura cada parte, qué se trabaja y sus ejercicios; al tocar uno, cómo se hace.
  * Con el turno, dice además a qué hora toca cada parte y marca la que va en este momento.
  */
 export function DetalleRutina({ bloques, turno, ahora }: { bloques: readonly BloqueVisible[]; turno?: { inicio: string; fin: string }; ahora?: string }) {
@@ -35,9 +41,23 @@ export function DetalleRutina({ bloques, turno, ahora }: { bloques: readonly Blo
             </p>
             <ul>
               {b.elementos.map((e, k) => (
-                <li key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-semibold">{e.ejercicio ?? e.combinacion}</span>
-                  <span className="text-texto-suave">{[e.detalle, MODALIDAD[e.modalidad]].filter(Boolean).join(" · ")}</span>
+                <li key={k}>
+                  {e.ejercicio && e.como ? (
+                    <details>
+                      <summary className="flex min-h-9 cursor-pointer flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+                        <span className="font-semibold underline decoration-[#4a4e59] decoration-dotted underline-offset-4">{e.ejercicio}</span>
+                        <Detalle e={e} />
+                      </summary>
+                      <div className="pb-4 pt-1">
+                        <ComoSeHace e={{ nombre: e.ejercicio, ...e.como }} />
+                      </div>
+                    </details>
+                  ) : (
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-semibold">{e.ejercicio ?? e.combinacion}</span>
+                      <Detalle e={e} />
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

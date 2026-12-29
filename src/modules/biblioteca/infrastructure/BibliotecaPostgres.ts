@@ -189,6 +189,7 @@ export interface EjercicioEnLista {
   descripcion: string;
   ejecucion: string | null;
   erroresComunes: string | null;
+  dibujo: string | null;
   nivel: string | null;
   categoria: string;
   categoriaNombre: string;
@@ -210,8 +211,16 @@ export interface RutinaCompleta {
     minutos: number;
     rounds: number | null;
     descripcion: string;
-    elementos: { ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string }[];
+    elementos: { ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null }[];
   }[];
+}
+
+/** Instrucciones de un ejercicio; `ejecucion` trae un paso por renglón. */
+export interface ComoHacerlo {
+  descripcion: string;
+  ejecucion: string | null;
+  erroresComunes: string | null;
+  dibujo: string | null;
 }
 
 /** Datos para las pantallas de biblioteca, rutinas y planes (solo lectura). */
@@ -245,7 +254,7 @@ export class ConsultasBiblioteca {
   /** Todos los ejercicios vigentes del gimnasio; la pantalla filtra con `puedeVer`. */
   ejercicios(gimnasioId: string) {
     return enGimnasio(this.sql, gimnasioId, (tx) => tx<EjercicioEnLista[]>`
-      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.nivel, e.categoria_codigo AS categoria,
+      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.dibujo, e.nivel, e.categoria_codigo AS categoria,
              c.nombre AS "categoriaNombre", e.grupo, e.es_basico AS "esBasico", e.estado, e.visibilidad, e.creado_por_coach AS "creadoPorCoachId",
              co.apodo AS autor, coalesce((SELECT array_agg(nombre ORDER BY nombre) FROM ejercicio_alias WHERE ejercicio_id = e.id), '{}') AS alias
       FROM ejercicio e
@@ -294,8 +303,9 @@ export class ConsultasBiblioteca {
       const bloques = await tx<{ id: string; rutinaId: string; tipo: string; minutos: number; rounds: number | null; descripcion: string }[]>`
         SELECT b.id, b.rutina_id AS "rutinaId", b.tipo, b.minutos, b.rounds, b.descripcion FROM rutina_bloque b
         JOIN rutina r ON r.id = b.rutina_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY b.orden`;
-      const elementos = await tx<{ bloqueId: string; ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string }[]>`
-        SELECT el.bloque_id AS "bloqueId", el.ejercicio_id AS "ejercicioId", e.nombre AS ejercicio, el.combinacion, el.modalidad, el.detalle
+      const elementos = await tx<{ bloqueId: string; ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null }[]>`
+        SELECT el.bloque_id AS "bloqueId", el.ejercicio_id AS "ejercicioId", e.nombre AS ejercicio, el.combinacion, el.modalidad, el.detalle,
+               CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('descripcion', e.descripcion, 'ejecucion', e.ejecucion, 'erroresComunes', e.errores_comunes, 'dibujo', e.dibujo) END AS como
         FROM bloque_elemento el JOIN rutina_bloque b ON b.id = el.bloque_id JOIN rutina r ON r.id = b.rutina_id
         LEFT JOIN ejercicio e ON e.id = el.ejercicio_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY el.orden`;
       return rutinas.map((r) => ({

@@ -7,20 +7,21 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
-## [0.26.0] - 2026-12-29 · Más ejercicios, mejor clasificados
+## [0.26.0] - 2026-12-29 · Ejercicios con dibujo e instrucciones
 
 ### Agregado
 
-- **Barra de dominadas**: un ejercicio por agarre, y también con peso, con ayuda y negativas.
-- **Potencia con barra**: empuje a un brazo con la barra fija al piso, con giro de cadera, giros y sentadilla con giro.
-- **Piernas y cadera**: sentadilla con peso, peso muerto, empuje de cadera en banco, zancadas, y patitos con y sin peso.
-- **Isométricos** en fuerza y en resistencia: dominada sostenida, planchas, sentadilla en pared, guardia sostenida y más.
-- **Juego de pies por técnica**: pasos, pivoteos, y ángulos y salidas. El control del ring quedó en estrategia.
-- **Defensa por técnica**: cabeceos y esquivas, bloqueos y desvíos, y contragolpe.
+- **Cada ejercicio trae un dibujo, sus pasos y el error a evitar.** Se ven en Biblioteca y al tocar un ejercicio dentro de la rutina, también para el cliente.
+- **95 ejercicios nuevos**, 121 en total, ordenados por grupo dentro de cada pilar.
+- **Fuerza**: potencia con barra, dominadas por agarre, piernas y cadera, abdomen e isométricos.
+- **Velocidad**: movimientos básicos de pies, como shuffle lateral, toques rápidos y saltos cortos, y manos rápidas.
+- **Técnica, dentro de estrategia**: pasos, pivoteos, ángulos y salidas, cabeceos y esquivas, bloqueos y desvíos, y contragolpe.
+- Más opciones de calentamiento, resistencia y enfriamiento.
 
 ### Cambiado
 
-- En Biblioteca y al armar una rutina, los ejercicios salen por grupo dentro de cada pilar. Al proponer uno nuevo se puede elegir su grupo.
+- Al armar una rutina, los ejercicios salen por grupo. Al proponer uno nuevo se puede elegir su grupo.
+- Los ejercicios no indican pesos: los decide cada coach con su cliente.
 
 ## [0.25.0] - 2026-12-29 · Día, horario y supervisión
 

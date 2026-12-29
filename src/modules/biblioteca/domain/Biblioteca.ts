@@ -2,10 +2,19 @@ import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
 
 /** Segundo nivel de la biblioteca: los grupos de cada pilar, en el orden en que se muestran. */
 export const GRUPOS: Record<string, readonly string[]> = {
-  fuerza: ["Potencia con barra", "Barra de dominadas", "Piernas y cadera", "Barra y mancuernas", "Peso corporal", "Isométricos", "Golpeo"],
-  velocidad: ["Juego de pies · Pasos", "Juego de pies · Pivoteos", "Juego de pies · Ángulos y salidas", "Manos rápidas"],
+  fuerza: ["Potencia", "Barra de dominadas", "Piernas y cadera", "Barra y mancuernas", "Peso corporal", "Abdomen", "Isométricos", "Golpeo"],
+  velocidad: ["Pies rápidos", "Manos rápidas"],
   resistencia: ["Golpeo", "Peso corporal", "Isométricos"],
-  estrategia: ["Técnica y combate", "Control del ring", "Defensa · Cabeceos y esquivas", "Defensa · Bloqueos y desvíos", "Defensa · Contragolpe"],
+  estrategia: [
+    "Técnica · Pasos",
+    "Técnica · Pivoteos",
+    "Técnica · Ángulos y salidas",
+    "Técnica · Cabeceos y esquivas",
+    "Técnica · Bloqueos y desvíos",
+    "Técnica · Contragolpe",
+    "Control del ring",
+    "Combate",
+  ],
 };
 
 /** "fuerza/Isométricos" → pilar y grupo; el grupo es opcional. */

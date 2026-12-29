@@ -1,4 +1,5 @@
 import { GRUPOS, porGrupo, puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
+import { ComoSeHace } from "../../_ui/Ilustracion";
 import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
@@ -114,10 +115,10 @@ export default async function Biblioteca() {
                               {e.nivel && <span className="ml-2 text-xs text-texto-suave">{e.nivel}</span>}
                               {e.estado === "propuesto" && <span className="ml-2 text-xs text-[#e8b04b]">propuesto por {e.autor ?? "—"}</span>}
                             </summary>
-                            <p className="mt-2 text-sm text-[#c9ccd3]">{e.descripcion}</p>
-                            {e.ejecucion && <p className="mt-1 text-sm"><b>Ejecución:</b> {e.ejecucion}</p>}
-                            {e.erroresComunes && <p className="mt-1 text-sm"><b>Errores comunes:</b> {e.erroresComunes}</p>}
-                            {e.alias.length > 0 && <p className="mt-1 text-xs text-texto-suave">También: {e.alias.join(", ")}</p>}
+                            <div className="mt-2">
+                              <ComoSeHace e={e} />
+                            </div>
+                            {e.alias.length > 0 && <p className="mt-2 text-xs text-texto-suave">También: {e.alias.join(", ")}</p>}
                           </details>
                         </li>
                       ))}
@@ -177,7 +178,10 @@ export default async function Biblioteca() {
                       </label>
                     </div>
                     <Campo etiqueta="Descripción" name="descripcion" defaultValue={e.descripcion} required />
-                    <Campo etiqueta="Ejecución" name="ejecucion" />
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-sm font-semibold text-[#c9ccd3]">Cómo se hace (un paso por renglón)</span>
+                      <textarea name="ejecucion" rows={3} className="rounded-xl border border-[#2a2d36] bg-[#23262e] px-4 py-3 text-base text-texto" />
+                    </label>
                     <Campo etiqueta="Errores comunes" name="errores" />
                     <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
                       <Campo etiqueta="Nombres alternos (separados por coma)" name="alias" />

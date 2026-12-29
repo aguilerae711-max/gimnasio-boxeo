@@ -12,6 +12,7 @@ import {
   RevisarPlan,
   type DependenciasBiblioteca,
 } from "@/modules/biblioteca/application/Biblioteca";
+import { DIBUJOS } from "@/app/_ui/dibujos";
 import { claveTurno, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import { BibliotecaPostgres, ConsultasBiblioteca } from "@/modules/biblioteca/infrastructure/BibliotecaPostgres";
 import { AsignarTurno } from "@/modules/operacion/application/Operacion";
@@ -84,15 +85,23 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     for (const [pilar, grupos] of Object.entries(GRUPOS)) for (const g of grupos) expect(lista.some((e) => e.categoria === pilar && e.grupo === g), `${pilar} ${g}`).toBe(true);
   });
 
+  it("cada ejercicio básico trae su dibujo, sus pasos y el error a evitar, y ninguno indica pesos", async () => {
+    const lista = await consultas.ejercicios(GIMNASIO);
+    expect(lista.filter((e) => !e.dibujo || !Object.hasOwn(DIBUJOS, e.dibujo) || (e.ejecucion?.split("\n").length ?? 0) < 3 || !e.erroresComunes || !e.descripcion).map((e) => e.nombre)).toEqual([]);
+    const usados = new Set(lista.map((e) => e.dibujo));
+    expect(Object.keys(DIBUJOS).filter((k) => !usados.has(k))).toEqual([]);
+    expect(lista.filter((e) => /\bkg\b/.test(`${e.descripcion} ${e.ejecucion}`)).map((e) => e.nombre)).toEqual([]);
+  });
+
   it("proponer avisa de parecidos (también con el glosario) y deja guardar si es distinto", async () => {
     const proponer = new ProponerEjercicio(d(COACH));
     await expect(proponer.ejecutar(mike, { nombre: "Manoplas", descripcion: "Combinaciones con manoplas.", categoria: "fuerza", esDistinto: false })).rejects.toThrow(/Se parece a: Manopleo/);
     await expect(proponer.ejecutar(mike, { nombre: "Overhand", descripcion: "Golpe en arco por encima.", categoria: "estrategia", esDistinto: false })).rejects.toThrow(/Volado \(golpe\)/);
     await expect(proponer.ejecutar(mike, { nombre: "Saltos al cajón", descripcion: "Saltos explosivos.", categoria: "tecnica", esDistinto: true })).rejects.toThrow(/pilar/);
-    escalera = await proponer.ejecutar(mike, { nombre: "Conos en zigzag", descripcion: "Pasos rápidos entre conos.", categoria: "velocidad/Juego de pies · Pasos", esDistinto: false });
+    escalera = await proponer.ejecutar(mike, { nombre: "Conos en zigzag", descripcion: "Pasos rápidos entre conos.", categoria: "velocidad/Pies rápidos", esDistinto: false });
     sombraMike = await proponer.ejecutar(mike, { nombre: "Sombra al espejo", descripcion: "Sombra mirando la guardia en el espejo.", categoria: "estrategia", esDistinto: true });
     const ej = (await consultas.ejercicios(GIMNASIO)).find((e) => e.id === escalera);
-    expect(ej).toMatchObject({ categoria: "velocidad", grupo: "Juego de pies · Pasos", estado: "propuesto", visibilidad: "privado", autor: "Mike" });
+    expect(ej).toMatchObject({ categoria: "velocidad", grupo: "Pies rápidos", estado: "propuesto", visibilidad: "privado", autor: "Mike" });
   });
 
   it("Mike usa su propuesta de inmediato; Chato no la ve hasta que se formaliza y tiene acceso", async () => {

@@ -112,8 +112,8 @@ export const AYUDA: SeccionDeAyuda[] = [
         titulo: "Armar tus rutinas",
         pasos: [
           "En Rutinas arma lo que harás en un turno de 2 horas: bloques por pilar (calentamiento, fuerza, velocidad, resistencia, estrategia, enfriamiento) con sus minutos o rounds; cada bloque te sugiere los ejercicios de ese pilar.",
-          "En cada bloque agrega ejercicios de la biblioteca; salen por grupo: potencia con barra, dominadas, piernas y cadera, isométricos, juego de pies, defensa…",
-          "Junto a cada ejercicio anota cuánto: 3 × 8, 3 × 30 s o, con peso, 3 × 6 con 10 kg.",
+          "En cada bloque agrega ejercicios de la biblioteca; salen por grupo. En velocidad están los movimientos básicos de pies; en estrategia, la técnica: pasos, pivoteos, cabeceos, bloqueos y contragolpe, donde se cuida la calidad y luego la velocidad.",
+          "Junto a cada ejercicio anota cuánto: 3 × 8 o 3 × 30 s. El peso lo decides tú con cada cliente.",
           "La rutina no puede pasar de 120 minutos; la app te dice cuánto llevas.",
         ],
       },
@@ -129,7 +129,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Glosario y biblioteca",
         pasos: [
-          "En Biblioteca están los golpes con su número oficial y sus otros nombres; abajo, los ejercicios por pilar y por grupo.",
+          "En Biblioteca están los golpes con su número oficial y sus otros nombres; abajo, los ejercicios por pilar y por grupo. Toca uno para ver su dibujo, los pasos y el error más común.",
           "Si usas un ejercicio que no está, propónlo con nombre y descripción: lo usas de inmediato y la administración lo formaliza.",
           "Si la app dice que se parece a otro, revisa que no sea el mismo antes de marcar “Es distinto”.",
         ],
@@ -333,7 +333,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Biblioteca",
         pasos: [
-          "Las propuestas de los coaches llegan a Por formalizar: completa nombre oficial, ejecución, errores comunes y nombres alternos.",
+          "Las propuestas de los coaches llegan a Por formalizar: completa nombre oficial, cómo se hace (un paso por renglón), errores comunes y nombres alternos.",
           "Si una propuesta es igual a un ejercicio existente, fusiónala: su nombre queda como alterno y las rutinas se actualizan solas.",
           "Decide qué coaches ven la biblioteca compartida; los básicos y sus propios ejercicios los ven siempre.",
         ],
