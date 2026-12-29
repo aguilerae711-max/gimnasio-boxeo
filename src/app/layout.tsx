@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, Grenze_Gotisch, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { marcaDe } from "./_servidor/marca";
 import "./globals.css";
 
 // La marca sale de la base: nada se congela con los datos del momento de compilar.
 export const dynamic = "force-dynamic";
 
-const titulos = Barlow_Condensed({ variable: "--font-titulos", subsets: ["latin"], weight: ["700", "800"] });
-const texto = Inter({ variable: "--font-texto", subsets: ["latin"] });
-const gotica = Grenze_Gotisch({ variable: "--font-gotica", subsets: ["latin"], weight: ["500", "700"] });
+// Las letras van en el proyecto: así compilar no depende de que Google Fonts responda.
+const titulos = localFont({
+  variable: "--font-titulos",
+  src: [
+    { path: "./_letras/barlow-condensed-700.woff2", weight: "700" },
+    { path: "./_letras/barlow-condensed-800.woff2", weight: "800" },
+  ],
+});
+const texto = localFont({ variable: "--font-texto", src: "./_letras/inter-variable.woff2", weight: "100 900" });
+const gotica = localFont({ variable: "--font-gotica", src: "./_letras/grenze-gotisch-variable.woff2", weight: "100 900" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const marca = await marcaDe();

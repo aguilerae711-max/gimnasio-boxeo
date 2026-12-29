@@ -13,6 +13,7 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 
 - Se actualizó Next.js (la base con la que está hecha la app) de 15.5.4 a 15.5.31, que cierra una vulnerabilidad crítica conocida y otras de menor gravedad. Las pantallas y funciones no cambian.
 - También se actualizaron otras piezas internas con avisos de seguridad. Lo que llega a producción queda sin vulnerabilidades conocidas a esta fecha.
+- Las letras de la app van guardadas en el proyecto: publicar ya no depende de que Google Fonts responda. Se ven igual.
 - Las pruebas automáticas ya no dependen de la fecha en que se corren.
 
 ## [0.20.0] - 2026-11-15 · Destacados (solo administración)
