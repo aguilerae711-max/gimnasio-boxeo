@@ -12,7 +12,7 @@ Todo cambio que llegue a producción queda versionado. Al terminar un cambio:
 4. Publica solo con `npm run publicar` (pide confirmación al usuario antes: toca producción). Nunca con `gcloud run deploy` directo.
 
 Cambios de base de datos: siempre una migración nueva en `db/migrations/` (nunca editar una ya aplicada en Neon).
-Para regresar a una versión anterior: `gcloud run services update-traffic gimnasio-boxeo --to-revisions=gimnasio-boxeo-vX-Y-Z=100`.
+Para regresar a una versión anterior: `gcloud run services update-traffic gimnasio-boxeo --to-revisions=gimnasio-boxeo-vX-Y-Z=100`. Solo de la v0.20.2 en adelante: las anteriores corren con una cuenta que ya no tiene permisos (y hasta la v0.20.0 traen una falla crítica de Next.js).
 
 ## Seguridad
 

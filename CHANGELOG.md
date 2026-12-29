@@ -7,6 +7,13 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.20.2] - 2026-12-29 · Permisos mínimos en Google Cloud
+
+### Cambiado
+
+- La app corre con su propia cuenta de Google Cloud, que solo puede leer sus dos secretos y guardar y leer comprobantes. Antes podía modificar casi todo el proyecto y leer la conexión del dueño de la base. Las pantallas y funciones no cambian.
+- Ya no se puede regresar a versiones anteriores a esta moviendo el tráfico: habría que publicarlas de nuevo.
+
 ## [0.20.1] - 2026-12-29 · Actualización de seguridad
 
 ### Corregido

@@ -34,8 +34,6 @@ correr("npm run db:migrate");
 
 paso("Usuario de la app con RLS");
 correr("npm run db:rol-app");
-const NUMERO = execSync(`gcloud projects describe ${P} --format=value(projectNumber)`, { encoding: "utf8" }).trim();
-correr(`gcloud secrets add-iam-policy-binding database-url-app --project=${P} --member=serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com --role=roles/secretmanager.secretAccessor --condition=None --quiet`, { stdio: "ignore" });
 
 paso("Clave para cifrar datos sensibles (solo se crea una vez; nunca se reemplaza)");
 if (!existe(`gcloud secrets describe clave-datos --project=${P}`)) {
@@ -45,7 +43,9 @@ if (!existe(`gcloud secrets describe clave-datos --project=${P}`)) {
     stdio: ["pipe", "ignore", "inherit"],
   });
 }
-correr(`gcloud secrets add-iam-policy-binding clave-datos --project=${P} --member=serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com --role=roles/secretmanager.secretAccessor --condition=None --quiet`, { stdio: "ignore" });
+
+paso("Permisos mínimos de la app y de la publicación");
+correr("npm run seguridad:permisos");
 
 paso("Secreto para el respaldo (conexión directa del dueño, sin pooler)");
 const directa = process.env.DATABASE_URL_UNPOOLED;

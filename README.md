@@ -52,6 +52,8 @@ Para probar la app completa sin Neon: `npm run db:local` en una terminal y en ot
 
 - **Usuario de la app**: Cloud Run entra como `app_gimnasio` (secreto `database-url-app`), sin permiso para saltarse RLS,
   borrar la auditoría ni cambiar el esquema. Las migraciones usan al dueño desde `.env.local`.
+- **Cuenta en Google Cloud**: la app corre como `app-gimnasio`, que solo lee sus dos secretos y crea y lee comprobantes.
+  La cuenta predeterminada solo construye la imagen al publicar. Se configura con `npm run seguridad:permisos`.
 - **Datos sensibles** (contacto de emergencia y notas médicas) se cifran en la app con AES-256-GCM. La clave está en
   Secret Manager (`clave-datos`, versión 1). **No la borres ni la reemplaces**: sin ella esos datos no se pueden leer.
 - **Respaldo nocturno**: Cloud Run Job `respaldo-nocturno`, cada día a las 3:00 (Ciudad de México), guarda
@@ -68,7 +70,7 @@ gunzip -c <archivo>.sql.gz | psql "<cadena de conexión de la rama nueva>"
 ## Infraestructura (etapa de prueba)
 
 - **App:** Google Cloud Run, proyecto `gimnasio-boxeo-1656`, región `us-central1`.
-- **Base de datos:** Neon Postgres, rama `production`. La cadena de conexión vive en Secret Manager (`database-url`).
+- **Base de datos:** Neon Postgres, rama `production`. La app usa el secreto `database-url-app`; el respaldo, `database-url-respaldo`.
 - **Archivos y respaldos:** Cloud Storage (`gimnasio-boxeo-1656-archivos`, `gimnasio-boxeo-1656-respaldos`).
 - **Alerta de presupuesto:** 100 MXN al mes.
 
