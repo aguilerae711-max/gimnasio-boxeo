@@ -10,7 +10,8 @@ if (!url) {
   process.exit(1);
 }
 
-const sql = postgres(url, { max: 1, onnotice: () => {} });
+// Muestra lo que cada migración informe con RAISE NOTICE (código 00000); calla los avisos de Postgres.
+const sql = postgres(url, { max: 1, onnotice: (n) => n.code === "00000" && console.log(`  ${n.message}`) });
 const carpeta = join(import.meta.dirname, "..", "db", "migrations");
 
 try {

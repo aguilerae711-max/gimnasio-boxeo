@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.21.1] - 2026-12-29 · La semana del coach Mike
+
+### Agregado
+
+- **El rol semanal de Mike ya está en la app**, de lunes a viernes: fuerza, velocidad, resistencia, estrategia y sparring. Se respetaron sus ejercicios y tiempos, y se completó cada día a 120 minutos con movilidad, enfriamiento y algo de fuerza o velocidad donde faltaba.
+- Queda asignado a sus turnos y aprobado, si aún no tenía plan este mes. Mike puede editar cada rutina.
+- **20 ejercicios nuevos** en la Biblioteca, con su descripción y su pilar, para todos los coaches.
+
 ## [0.21.0] - 2026-12-29 · Bajas, privacidad y respaldo
 
 ### Agregado

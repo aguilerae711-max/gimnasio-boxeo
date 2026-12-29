@@ -77,7 +77,7 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     await expect(proponer.ejecutar(mike, { nombre: "Manoplas", descripcion: "Combinaciones con manoplas.", categoria: "fuerza", esDistinto: false })).rejects.toThrow(/Se parece a: Manopleo/);
     await expect(proponer.ejecutar(mike, { nombre: "Overhand", descripcion: "Golpe en arco por encima.", categoria: "estrategia", esDistinto: false })).rejects.toThrow(/Volado \(golpe\)/);
     await expect(proponer.ejecutar(mike, { nombre: "Saltos al cajón", descripcion: "Saltos explosivos.", categoria: "tecnica", esDistinto: true })).rejects.toThrow(/pilar/);
-    escalera = await proponer.ejecutar(mike, { nombre: "Escalera de agilidad", descripcion: "Pasos rápidos dentro de la escalera.", categoria: "velocidad", esDistinto: false });
+    escalera = await proponer.ejecutar(mike, { nombre: "Conos en zigzag", descripcion: "Pasos rápidos entre conos.", categoria: "velocidad", esDistinto: false });
     sombraMike = await proponer.ejecutar(mike, { nombre: "Sombra al espejo", descripcion: "Sombra mirando la guardia en el espejo.", categoria: "estrategia", esDistinto: true });
     const ej = (await consultas.ejercicios(GIMNASIO)).find((e) => e.id === escalera);
     expect(ej).toMatchObject({ estado: "propuesto", visibilidad: "privado", autor: "Mike" });
@@ -88,14 +88,14 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     await expect(new GuardarRutina(d(COACH)).ejecutar(chato, null, rutina("Prueba", escalera))).rejects.toThrow(/no está disponible/);
 
     await new FormalizarEjercicio(d(ADMIN)).ejecutar(admin, escalera, {
-      nombre: "Escalera de agilidad",
-      descripcion: "Pasos rápidos dentro de la escalera.",
+      nombre: "Conos en zigzag",
+      descripcion: "Pasos rápidos entre conos.",
       ejecucion: "Dos pies por cuadro, brazos en guardia.",
       errores: "Mirar los pies.",
       nivel: "inicial",
       categoria: "velocidad",
       visibilidad: "compartido",
-      alias: ["Agility ladder"],
+      alias: ["Cone drill"],
     });
     await expect(new GuardarRutina(d(COACH)).ejecutar(chato, null, rutina("Prueba", escalera))).rejects.toThrow(/no está disponible/);
     await new DarAccesoBiblioteca(d(ADMIN)).ejecutar(admin, (await new BibliotecaPostgres(sql).coachDelUsuario(GIMNASIO, CHATO))!.id, true);
@@ -114,7 +114,7 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect(lista.find((e) => e.id === sombra)?.alias).toContain("Sombra al espejo");
     expect(lista.some((e) => e.id === sombraMike)).toBe(false);
     const coachMike = (await new BibliotecaPostgres(sql).coachDelUsuario(GIMNASIO, MIKE))!.id;
-    const [, b] = await consultas.rutinas(GIMNASIO, coachMike);
+    const b = (await consultas.rutinas(GIMNASIO, coachMike)).find((r) => r.id === rutinaB)!;
     expect(b.bloques[1].elementos[0]).toMatchObject({ ejercicioId: sombra, ejercicio: "Sombra" });
   });
 
