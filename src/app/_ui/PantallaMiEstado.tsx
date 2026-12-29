@@ -9,9 +9,10 @@ import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, cas
 import { fechaCorta, textoVencimiento } from "./formato";
 import { BOTON, Estado, Tarjeta, Titulo } from "./piezas";
 import { calificacion, colorCalificacion, promedioPilares } from "./Resultados";
-import { RutinaDeHoy } from "./RutinaDeHoy";
+import { CalendarioRutinas } from "./CalendarioRutinas";
+import { datosCalendario } from "../_servidor/calendario";
 import { limiteDivision } from "./PanelPeso";
-import { AnilloDias, CalendarioMes, GraficaPeso } from "./Visual";
+import { AnilloDias, GraficaPeso } from "./Visual";
 
 const MENSAJE: Record<string, string> = {
   pendiente: "La administración está revisando tu registro. Te avisamos en el gimnasio cuando quede aprobado.",
@@ -41,7 +42,8 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
     return <Titulo antetitulo="Cliente">Sin registro de cliente</Titulo>;
   }
   const franja = asignacion.franjaId ? horario.franja(asignacion.franjaId) : null;
-  const [periodosTodos, peso, historial] = await Promise.all([
+  const [calendario, periodosTodos, peso, historial] = await Promise.all([
+    datosCalendario(sesion, { coachId: asignacion.coachId, franjaId: franja?.id }),
     casosDePagos(sesion.permisos, sesion.zonaHoraria).consultas.periodos(sesion.gimnasioId),
     casosDePesajes(sesion.permisos, sesion.zonaHoraria).consultas.delCliente(sesion.gimnasioId, asignacion.clienteId),
     casosDeEvaluacion(sesion.permisos, sesion.zonaHoraria).consultas.historialDeCliente(sesion.gimnasioId, asignacion.clienteId),
@@ -55,7 +57,6 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
     periodos.find((p) => !hoy.esAntesDe(p.periodoDesde) && !p.periodoHasta.esAntesDe(hoy)) ??
     [...periodos].sort((a, b) => (a.periodoHasta.esAntesDe(b.periodoHasta) ? 1 : -1))[0];
   const totalPeriodo = periodo ? periodo.periodoDesde.diasHasta(periodo.periodoHasta) + 1 : 0;
-  const dias = franja ? horario.diasDe(asignacion.coachId, franja.id) : [];
   const corporal = estadoCorporal(peso.mediciones, peso.sexo, peso.divisiones);
   const ultima = historial.at(-1);
   const promedio = ultima ? promedioPilares(ultima.pilares) : null;
@@ -129,6 +130,16 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
         </div>
       </Tarjeta>
 
+      {yo.estado === "activo" && (
+        <Tarjeta className="px-4!">
+          <CalendarioRutinas
+            {...calendario}
+            pagados={periodos.map((p) => ({ desde: p.periodoDesde.valor, hasta: p.periodoHasta.valor }))}
+            vence={membresia.vence?.valor}
+          />
+        </Tarjeta>
+      )}
+
       <Tarjeta>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-texto-suave">Tu peso</p>
         <p className="cifras font-titulos text-6xl font-extrabold leading-none">
@@ -173,21 +184,6 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
         ) : (
           <p className="mt-2 text-sm text-texto-suave">Te pesamos en tu evaluación; aquí verás cómo cambia mes a mes.</p>
         )}
-      </Tarjeta>
-
-      {yo.estado === "activo" && (
-        <RutinaDeHoy
-          gimnasioId={sesion.gimnasioId}
-          zonaHoraria={sesion.zonaHoraria}
-          coachId={asignacion.coachId}
-          franja={franja ?? null}
-          diasDelCliente={dias}
-          permisos={sesion.permisos}
-        />
-      )}
-
-      <Tarjeta>
-        <CalendarioMes hoy={hoy} periodos={periodos} vence={membresia.vence} />
       </Tarjeta>
 
       <Tarjeta className="flex items-center justify-between gap-4">

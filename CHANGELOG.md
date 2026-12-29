@@ -7,6 +7,23 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.23.0] - 2026-12-29 · Calendario de rutinas
+
+### Agregado
+
+- **Un solo calendario para coach, clientes y administración.** Cada día lleva el nombre y el color de lo que se trabaja; al tocarlo se ve su rutina completa. Muestra este mes y el siguiente.
+- El coach lo tiene en Rutinas, y desde ahí edita la del día. El cliente, en Hoy, junto con sus días pagados. La administración, en Planes de trabajo, con todos los coaches o uno solo.
+
+### Cambiado
+
+- La rutina se lee por renglones: cuánto dura cada parte, qué pilar trabaja y cada ejercicio con su cantidad.
+- En Rutinas, la lista completa queda cerrada y «Nueva rutina» va al final.
+- Se completó cuánto se hace en los ejercicios de la semana de Mike que solo traían el nombre. Los tiempos no cambian, y lo que Mike haya editado no se toca.
+
+### Corregido
+
+- Las rutinas salían por orden alfabético (jueves, lunes, martes…). Ahora van de lunes a domingo en todas las pantallas.
+
 ## [0.22.0] - 2026-12-29 · Conexión con Coco
 
 ### Agregado

@@ -150,4 +150,18 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect([...diciembre.asignaciones.values()]).toEqual(expect.arrayContaining([rutinaA, rutinaB]));
     await expect(new MantenerPlan(d(COACH)).ejecutar(mike)).rejects.toThrow(/Ya tienes plan/);
   });
+
+  it("el calendario usa el último plan aprobado, nunca un borrador, y solo del coach pedido", async () => {
+    const repo = new BibliotecaPostgres(sql);
+    const coachMike = (await repo.coachDelUsuario(GIMNASIO, MIKE))!.id;
+    const coachChato = (await repo.coachDelUsuario(GIMNASIO, CHATO))!.id;
+    ahora = new Date("2026-12-20T18:00:00Z");
+    await new GuardarPlanDeTrabajo(d(COACH)).ejecutar(mike, { mes: "2027-01", esFijo: true, asignaciones: new Map([[turnos[0], rutinaB]]), enviar: false });
+    const enero = await consultas.turnosConRutina(GIMNASIO, "2027-01", coachMike);
+    expect(enero.map((t) => [t.dia, t.inicio, t.coach, t.rutinaId])).toEqual([[1, "18:00", "Mike", rutinaA], [3, "18:00", "Mike", rutinaB]]);
+    expect((await consultas.turnosConRutina(GIMNASIO, "2026-10", null)).map((t) => t.rutinaId)).toEqual([null, null]);
+    expect(await consultas.turnosConRutina(GIMNASIO, "2027-01", coachChato)).toEqual([]);
+    expect((await consultas.rutinasPorId(GIMNASIO, [rutinaB]))[0].bloques[1].elementos[0].ejercicio).toBe("Sombra");
+    expect(await consultas.rutinasPorId(GIMNASIO, [])).toEqual([]);
+  });
 });

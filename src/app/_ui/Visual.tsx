@@ -1,10 +1,6 @@
-import { Fecha } from "@/shared/domain/Fecha";
-import { fechaCorta, nombreMes } from "./formato";
+import { fechaCorta } from "./formato";
 
 /* Piezas visuales del cliente: sus días pagados y su progreso. Todo en SVG o CSS, sin librerías. */
-
-const INICIALES = ["D", "L", "M", "M", "J", "V", "S"];
-const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0]; // lunes a domingo
 
 /** Anillo con los días pagados que quedan del periodo vigente. */
 export function AnilloDias({ restantes, total, color }: { restantes: number; total: number; color: string }) {
@@ -32,67 +28,6 @@ export function AnilloDias({ restantes, total, color }: { restantes: number; tot
         {restantes === 1 ? "DÍA" : "DÍAS"}
       </text>
     </svg>
-  );
-}
-
-/** Calendario del mes: días pagados sombreados, hoy y el día en que vence. */
-export function CalendarioMes({
-  hoy,
-  periodos,
-  vence,
-}: {
-  hoy: Fecha;
-  periodos: readonly { periodoDesde: Fecha; periodoHasta: Fecha }[];
-  vence: Fecha | null;
-}) {
-  const primero = Fecha.de(`${hoy.mes}-01`);
-  const siguiente = primero.sumarMeses(1);
-  const totalDias = primero.diasHasta(siguiente);
-  const diaSemana = (f: Fecha) => new Date(`${f.valor}T12:00:00Z`).getUTCDay();
-  const huecos = (diaSemana(primero) + 6) % 7; // la semana empieza en lunes
-  const cubierto = (f: Fecha) => periodos.some((p) => !f.esAntesDe(p.periodoDesde) && !p.periodoHasta.esAntesDe(f));
-  const celdas = Array.from({ length: totalDias }, (_, i) => primero.sumarDias(i));
-
-  return (
-    <div>
-      <p className="mb-2 font-titulos text-xl font-bold uppercase">{nombreMes(hoy.mes).replace(" de ", " ")}</p>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-texto-suave">
-        {ORDEN_SEMANA.map((d) => (
-          <span key={d}>{INICIALES[d]}</span>
-        ))}
-      </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
-        {Array.from({ length: huecos }, (_, i) => (
-          <span key={`h${i}`} />
-        ))}
-        {celdas.map((f) => {
-          const pagado = cubierto(f);
-          const esHoy = f.esIgualA(hoy);
-          const esVence = vence?.esIgualA(f);
-          const pasado = f.esAntesDe(hoy);
-          return (
-            <span
-              key={f.valor}
-              className={`cifras relative flex aspect-square flex-col items-center justify-center rounded-lg text-sm ${
-                pagado ? "bg-[#6fe0a2]/[0.12] text-texto" : "text-[#6b7080]"
-              } ${pasado ? "opacity-50" : ""} ${esHoy ? "ring-2 ring-white" : ""} ${esVence ? "ring-2 ring-[#f1d9a8]" : ""}`}
-            >
-              {Number(f.valor.slice(8))}
-            </span>
-          );
-        })}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto-suave">
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-[#6fe0a2]/30" /> Pagado
-        </span>
-        {vence && (
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded ring-2 ring-[#f1d9a8]" /> Vence {fechaCorta(vence.valor)}
-          </span>
-        )}
-      </div>
-    </div>
   );
 }
 

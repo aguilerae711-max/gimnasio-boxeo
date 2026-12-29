@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Fecha } from "@/shared/domain/Fecha";
+import { datosCalendario } from "../../../_servidor/calendario";
 import { casosDeBiblioteca } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
+import { CalendarioRutinas } from "../../../_ui/CalendarioRutinas";
 import { ESTADO_PLAN, nombreMes } from "../../../_ui/formato";
 import { Estado, Tarjeta, Titulo } from "../../../_ui/piezas";
 
@@ -10,7 +12,10 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const mes = (await searchParams).mes === siguiente ? siguiente : hoy.mes;
-  const planes = await casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria).consultas.planesDelMes(sesion.gimnasioId, mes);
+  const [planes, calendario] = await Promise.all([
+    casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria).consultas.planesDelMes(sesion.gimnasioId, mes),
+    datosCalendario(sesion, { meses: [mes] }),
+  ]);
 
   return (
     <>
@@ -34,7 +39,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
               <li key={p.coachId} className="flex items-center justify-between gap-3 py-3">
                 <span className="flex items-center gap-2 font-semibold">
                   <span className="h-3 w-3 rounded" style={{ background: p.color }} /> Coach {p.apodo}
-                  {p.planId && <span className="text-xs font-normal text-texto-suave">{p.turnos} turnos</span>}
+                  {p.planId && <span className="text-xs font-normal text-texto-suave">{p.turnos} {p.turnos === 1 ? "turno" : "turnos"}</span>}
                 </span>
                 <span className="flex items-center gap-3">
                   <Estado valor={color} texto={texto} />
@@ -49,6 +54,11 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
           })}
         </ul>
       </Tarjeta>
+      {calendario.meses[0].turnos.length > 0 && (
+        <Tarjeta className="px-4!">
+          <CalendarioRutinas key={mes} {...calendario} porCoach />
+        </Tarjeta>
+      )}
     </>
   );
 }

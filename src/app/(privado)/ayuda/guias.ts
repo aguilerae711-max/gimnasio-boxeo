@@ -35,7 +35,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Tu rutina de hoy",
         pasos: [
-          "En Hoy aparece la rutina que preparó tu coach para la clase del día. Tú decides qué días vienes.",
+          "En Hoy está el calendario con lo que preparó tu coach para cada día. Toca un día y ves su rutina completa. Tú decides qué días vienes.",
           "Si hoy no te toca, te dice cuál es tu siguiente día.",
         ],
       },
@@ -114,7 +114,7 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En Mi plan elige una rutina para cada uno de tus turnos y toca Enviar a la administración.",
           "Si te piden cambios, verás el comentario; corrige y vuelve a enviar. Mientras tanto sigue vigente tu plan aprobado anterior.",
           "Si tu plan es fijo, desde el día 25 te preguntamos si lo mantienes: un toque y el mes siguiente queda aprobado.",
-          "En Hoy → Mis turnos de la semana ves qué rutina toca en cada turno.",
+          "En Rutinas está tu calendario del mes: toca un día y ves su rutina, igual que la ven tus clientes y la administración.",
         ],
       },
       {
@@ -299,7 +299,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Revisar planes de trabajo",
         pasos: [
-          "En Planes ves el estado del plan de cada coach para este mes y el siguiente.",
+          "En Planes ves el estado del plan de cada coach para este mes y el siguiente, y abajo el calendario con la rutina de cada día.",
           "Al revisar solo ves lo que cambió contra el mes anterior; aprueba o pide cambios diciendo qué.",
           "Un plan fijo que el coach mantiene sin cambios se aprueba solo.",
         ],

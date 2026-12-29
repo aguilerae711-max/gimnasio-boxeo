@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { claveTurno, planVigente } from "@/modules/biblioteca/domain/Planes";
+import { claveTurno, nombreEnDia, planVigente } from "@/modules/biblioteca/domain/Planes";
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
@@ -97,7 +98,7 @@ export default async function HoyCoach() {
                   <p className="mt-2 text-sm">
                     {rutina ? (
                       <>
-                        Rutina: <b>{rutina}</b>
+                        Rutina: <b>{nombreEnDia(rutina, t.diaSemana)}</b> · <Link href="/coach/rutinas">Ver rutina</Link>
                       </>
                     ) : (
                       <span className="text-texto-suave">Sin rutina en tu plan para este turno.</span>
@@ -171,7 +172,7 @@ export default async function HoyCoach() {
                       {NOMBRE_DIA[t.diaSemana]} · {franja.inicio}–{franja.fin}
                       {t.diaSemana === hoy && <span className="ml-2 rounded-full bg-acento px-2 py-0.5 text-xs text-white">Hoy</span>}
                     </p>
-                    <p className="truncate text-sm text-texto-suave">{rutina ? `Rutina: ${rutina}` : "Sin rutina asignada"}</p>
+                    <p className="truncate text-sm text-texto-suave">{rutina ? `Rutina: ${nombreEnDia(rutina, t.diaSemana)}` : "Sin rutina asignada"}</p>
                   </div>
                   <span className="cifras whitespace-nowrap text-sm text-texto-suave">
                     {enTurno.length}

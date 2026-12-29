@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { claveTurno } from "@/modules/biblioteca/domain/Planes";
+import { claveTurno, nombreEnDia, ordenarPorDia } from "@/modules/biblioteca/domain/Planes";
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeBiblioteca, casosDeOperacion } from "../../../_servidor/contenedor";
@@ -19,13 +19,14 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const mes = (await searchParams).mes === siguiente ? siguiente : hoy.mes;
 
-  const [horario, rutinas, plan, planSiguiente, detalle] = await Promise.all([
+  const [horario, todas, plan, planSiguiente, detalle] = await Promise.all([
     casosDeOperacion(sesion.permisos, sesion.zonaHoraria).repositorio.horario(sesion.gimnasioId),
     casos.repositorio.rutinasDelCoach(sesion.gimnasioId, yo.id),
     casos.repositorio.plan(sesion.gimnasioId, yo.id, mes),
     casos.repositorio.plan(sesion.gimnasioId, yo.id, siguiente),
     casos.consultas.planesDelCoach(sesion.gimnasioId, yo.id),
   ]);
+  const rutinas = ordenarPorDia(todas, plan?.asignaciones);
   const turnos = horario.turnosDe(yo.id);
   const comentario = plan ? (await casos.consultas.detallePlan(sesion.gimnasioId, plan.id))?.comentario : null;
   const editable = !plan || plan.estado === "borrador" || plan.estado === "requiere_cambios";
@@ -77,7 +78,7 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
                   <span className="font-semibold">
                     {NOMBRE_DIA[t.diaSemana]} · {franja.inicio}–{franja.fin}
                   </span>
-                  <span>{rutina?.nombre ?? "Sin rutina"}</span>
+                  <span>{rutina ? nombreEnDia(rutina.nombre, t.diaSemana) : "Sin rutina"}</span>
                 </li>
               );
             })}

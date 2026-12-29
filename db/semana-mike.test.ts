@@ -7,7 +7,9 @@ import { baseConMigraciones } from "./pgliteDePrueba";
 
 const GIMNASIO = "00000000-0000-4000-8000-000000000101";
 const MIKE = "00000000-0000-4000-8000-000000000202";
-const migracion = readFileSync(join(__dirname, "migrations", "0021_semana_de_mike.sql"), "utf8");
+const leer = (archivo: string) => readFileSync(join(__dirname, "migrations", archivo), "utf8");
+const migracion = leer("0021_semana_de_mike.sql");
+const cantidades = leer("0024_cantidades_de_mike.sql");
 
 describe("semana del coach Mike", () => {
   let db: PGlite;
@@ -58,6 +60,23 @@ describe("semana del coach Mike", () => {
       const dias = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
       expect(rows.every((f) => f.nombre.startsWith(dias[f.dia]))).toBe(true);
       expect(await contar("SELECT count(*)::int AS n FROM ejercicio")).toBe(antes);
+    });
+  });
+
+  it("completa cuánto se hace, sin tocar lo que Mike ya editó", async () => {
+    const vacios = "SELECT count(*)::int AS n FROM bloque_elemento WHERE detalle = ''";
+    expect(await contar("SELECT count(*)::int AS n FROM bloque_elemento WHERE detalle = '5 rounds'")).toBe(1);
+    await conTurnos("", async () => {
+      const antes = await contar(vacios);
+      await db.exec("UPDATE rutina SET cambiada_en = creada_en + interval '1 minute' WHERE nombre LIKE 'Lunes%'");
+      await db.exec(cantidades);
+      expect(await contar(vacios)).toBe(antes - 13);
+      await db.exec("UPDATE rutina SET cambiada_en = creada_en");
+      await db.exec(cantidades);
+      expect(await contar(vacios)).toBe(antes - 17);
+      // Lo único sin cantidad son bloques que ya van por rounds.
+      expect(await contar("SELECT count(*)::int AS n FROM bloque_elemento el JOIN rutina_bloque b ON b.id = el.bloque_id WHERE el.detalle = '' AND b.rounds IS NULL")).toBe(0);
+      expect(await contar("SELECT count(*)::int AS n FROM rutina_bloque WHERE descripcion LIKE '6 vueltas%'")).toBe(1);
     });
   });
 

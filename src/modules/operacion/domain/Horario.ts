@@ -2,6 +2,9 @@ import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
 
 export const NOMBRE_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"] as const;
 
+/** Lugar del día en la semana: el lunes es 0 y el domingo 6. */
+export const ordenEnSemana = (dia: number) => (dia + 6) % 7;
+
 export interface Franja {
   id: string;
   inicio: string; // "08:00"
@@ -54,7 +57,7 @@ export class Horario {
     const orden = new Map(this.franjas.map((f, i) => [f.id, i]));
     return this.asignaciones
       .filter((a) => a.coachId === coachId)
-      .sort((a, b) => a.diaSemana - b.diaSemana || (orden.get(a.franjaId) ?? 0) - (orden.get(b.franjaId) ?? 0));
+      .sort((a, b) => ordenEnSemana(a.diaSemana) - ordenEnSemana(b.diaSemana) || (orden.get(a.franjaId) ?? 0) - (orden.get(b.franjaId) ?? 0));
   }
 
   franja(franjaId: string): Franja | undefined {

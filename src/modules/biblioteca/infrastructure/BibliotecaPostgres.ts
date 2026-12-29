@@ -214,6 +214,16 @@ export interface RutinaCompleta {
 }
 
 /** Datos para las pantallas de biblioteca, rutinas y planes (solo lectura). */
+export interface TurnoConRutina {
+  dia: number;
+  franjaId: string;
+  inicio: string;
+  fin: string;
+  coachId: string;
+  coach: string;
+  rutinaId: string | null;
+}
+
 export class ConsultasBiblioteca {
   constructor(private readonly sql: postgres.Sql) {}
 
@@ -250,17 +260,43 @@ export class ConsultasBiblioteca {
       SELECT id, apodo, color, acceso_biblioteca AS "accesoBiblioteca" FROM coach WHERE gimnasio_id = ${gimnasioId} AND estado = 'aprobado' ORDER BY apodo`);
   }
 
-  async rutinas(gimnasioId: string, coachId: string): Promise<RutinaCompleta[]> {
+  /** Rutinas vigentes de un coach. */
+  rutinas(gimnasioId: string, coachId: string) {
+    return this.rutinasCompletas(gimnasioId, (tx) => tx`r.coach_id = ${coachId} AND NOT r.archivada`);
+  }
+
+  /** Las rutinas indicadas, con todo su contenido. */
+  async rutinasPorId(gimnasioId: string, ids: string[]) {
+    return ids.length === 0 ? [] : this.rutinasCompletas(gimnasioId, (tx) => tx`r.id IN ${tx(ids)}`);
+  }
+
+  /** Turnos de la semana con la rutina del plan que rige en ese mes (el aprobado; si no hay, el último aprobado). */
+  turnosConRutina(gimnasioId: string, mes: string, coachId: string | null) {
+    return enGimnasio(this.sql, gimnasioId, (tx) => tx<TurnoConRutina[]>`
+      SELECT a.dia_semana AS dia, a.franja_id AS "franjaId", to_char(f.hora_inicio, 'HH24:MI') AS inicio, to_char(f.hora_fin, 'HH24:MI') AS fin,
+             c.id AS "coachId", c.apodo AS coach, pt.rutina_id AS "rutinaId"
+      FROM asignacion_horario a
+      JOIN coach c ON c.id = a.coach_id AND c.estado = 'aprobado'
+      JOIN franja_horaria f ON f.id = a.franja_id
+      LEFT JOIN LATERAL (
+        SELECT id FROM plan_trabajo WHERE coach_id = a.coach_id AND estado = 'aprobado' AND mes <= ${mes} ORDER BY mes DESC LIMIT 1
+      ) p ON true
+      LEFT JOIN plan_turno pt ON pt.plan_id = p.id AND pt.dia_semana = a.dia_semana AND pt.franja_id = a.franja_id
+      WHERE a.gimnasio_id = ${gimnasioId} AND a.hasta IS NULL ${coachId ? tx`AND a.coach_id = ${coachId}` : tx``}
+      ORDER BY a.dia_semana, f.hora_inicio, c.apodo`);
+  }
+
+  private async rutinasCompletas(gimnasioId: string, filtro: (tx: postgres.TransactionSql) => postgres.PendingQuery<postgres.Row[]>): Promise<RutinaCompleta[]> {
     return enGimnasio(this.sql, gimnasioId, async (tx) => {
       const rutinas = await tx<{ id: string; nombre: string; descripcion: string }[]>`
-        SELECT id, nombre, descripcion FROM rutina WHERE gimnasio_id = ${gimnasioId} AND coach_id = ${coachId} AND NOT archivada ORDER BY nombre`;
+        SELECT r.id, r.nombre, r.descripcion FROM rutina r WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY r.nombre`;
       const bloques = await tx<{ id: string; rutinaId: string; tipo: string; minutos: number; rounds: number | null; descripcion: string }[]>`
         SELECT b.id, b.rutina_id AS "rutinaId", b.tipo, b.minutos, b.rounds, b.descripcion FROM rutina_bloque b
-        JOIN rutina r ON r.id = b.rutina_id WHERE r.coach_id = ${coachId} ORDER BY b.orden`;
+        JOIN rutina r ON r.id = b.rutina_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY b.orden`;
       const elementos = await tx<{ bloqueId: string; ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string }[]>`
         SELECT el.bloque_id AS "bloqueId", el.ejercicio_id AS "ejercicioId", e.nombre AS ejercicio, el.combinacion, el.modalidad, el.detalle
         FROM bloque_elemento el JOIN rutina_bloque b ON b.id = el.bloque_id JOIN rutina r ON r.id = b.rutina_id
-        LEFT JOIN ejercicio e ON e.id = el.ejercicio_id WHERE r.coach_id = ${coachId} ORDER BY el.orden`;
+        LEFT JOIN ejercicio e ON e.id = el.ejercicio_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY el.orden`;
       return rutinas.map((r) => ({
         ...r,
         bloques: bloques

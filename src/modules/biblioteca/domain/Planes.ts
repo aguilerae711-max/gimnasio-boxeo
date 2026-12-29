@@ -1,3 +1,4 @@
+import { NOMBRE_DIA, ordenEnSemana } from "@/modules/operacion/domain/Horario";
 import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
 
 export const DURACION_TURNO_MIN = 120;
@@ -88,4 +89,38 @@ export function siguienteEstado(actual: EstadoPlan, accion: "editar" | "enviar" 
 export function planVigente<T extends { mes: string; estado: EstadoPlan }>(planes: readonly T[], mes: string): T | null {
   const aprobados = planes.filter((p) => p.estado === "aprobado" && p.mes <= mes).sort((a, b) => b.mes.localeCompare(a.mes));
   return aprobados[0] ?? null;
+}
+
+/** Pilar al que la rutina dedica más minutos, sin contar calentamiento ni enfriamiento. */
+export function enfoquePrincipal(bloques: readonly { tipo: string; minutos: number }[]): string {
+  const minutos = new Map<string, number>();
+  for (const b of bloques) {
+    if (b.tipo !== "calentamiento" && b.tipo !== "enfriamiento") minutos.set(b.tipo, (minutos.get(b.tipo) ?? 0) + b.minutos);
+  }
+  return [...minutos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? bloques[0]?.tipo ?? "calentamiento";
+}
+
+const separarDia = (nombre: string) => {
+  const dia = NOMBRE_DIA.findIndex((d) => new RegExp(`^${d}\\s*[·:–-]\\s*\\S`, "i").test(nombre));
+  return dia < 0 ? { dia: null, resto: nombre } : { dia, resto: nombre.slice(NOMBRE_DIA[dia].length).replace(/^\s*[·:–-]\s*/, "") };
+};
+
+/** "Lunes · Fuerza" dentro del lunes es solo "Fuerza"; en otro día se deja completo para no confundir. */
+export function nombreEnDia(nombre: string, dia: number): string {
+  const s = separarDia(nombre);
+  return s.dia === dia ? s.resto : nombre;
+}
+
+/** De lunes a domingo según el día en que se usan; si aún no se usan, según el día de su nombre; al final, el resto por nombre. */
+export function ordenarPorDia<T extends { id: string; nombre: string }>(rutinas: readonly T[], asignaciones?: Asignaciones): T[] {
+  const primero = new Map<string, number>();
+  for (const [turno, rutina] of asignaciones ?? []) {
+    const orden = ordenEnSemana(Number(turno.split(":")[0]));
+    primero.set(rutina, Math.min(primero.get(rutina) ?? 7, orden));
+  }
+  const orden = (r: T) => {
+    const dia = separarDia(r.nombre).dia;
+    return primero.get(r.id) ?? (dia === null ? 7 : ordenEnSemana(dia));
+  };
+  return [...rutinas].sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, "es"));
 }
