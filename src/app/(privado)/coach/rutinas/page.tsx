@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
-import { claveTurno, enfoquePrincipal, ordenarPorDia, planVigente, siguienteNombre, type Rutina } from "@/modules/biblioteca/domain/Planes";
+import { claveTurno, ordenarPorDia, planVigente, siguienteNombre, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { datosCalendario } from "../../../_servidor/calendario";
@@ -30,7 +30,7 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
   if (!vigente && plan) {
     // Aún sin plan aprobado: el coach ve en su calendario lo que lleva elegido.
     calendario.meses.forEach((m) => m.turnos.forEach((t) => (t.rutinaId ??= plan.asignaciones.get(claveTurno(t.dia, t.franjaId)) ?? null)));
-    calendario.rutinas = todas.map((r) => ({ ...r, enfoque: enfoquePrincipal(r.bloques) }));
+    calendario.rutinas = todas;
   }
   const rutinas = ordenarPorDia(todas, plan?.asignaciones);
   const lector = { esAdministracion: sesion.permisos.includes("biblioteca.formalizar"), coachId: yo.id, accesoCompartido: yo.accesoBiblioteca };
@@ -98,7 +98,7 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
           <ul className="divide-y divide-borde">
             {rutinas.map((r) => (
               <li key={r.id}>
-                <FilaRutina nombre={r.nombre} enfoque={enfoquePrincipal(r.bloques)} minutos={r.bloques.reduce((s, b) => s + b.minutos, 0)}>
+                <FilaRutina nombre={r.nombre} bloques={r.bloques}>
                   <DetalleRutina bloques={r.bloques} />
                   <Link href={`/coach/rutinas?editar=${r.id}`} className="mt-3 inline-block text-sm">
                     Editar

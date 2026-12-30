@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.28.0] - 2026-12-30 · Rutinas por número y todos sus pilares
+
+### Cambiado
+
+- **Las rutinas de Mike ya no llevan el día en el nombre**: «Lunes · Fuerza» ahora es «Fuerza 1», y así las demás. La misma sirve para cualquier día u horario.
+- **El color muestra todos los pilares de la rutina**, no solo el principal: la franja se divide según los minutos de cada uno. Abajo del calendario se indica qué color es cada pilar.
+- Al crear otra a partir de una rutina con día en el nombre, la copia ya no lo lleva.
+
 ## [0.27.0] - 2026-12-29 · Rutina directa en cada turno
 
 ### Agregado

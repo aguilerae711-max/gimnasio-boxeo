@@ -1,4 +1,3 @@
-import { enfoquePrincipal } from "@/modules/biblioteca/domain/Planes";
 import { ordenEnSemana } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeBiblioteca, casosDeOperacion } from "./contenedor";
@@ -28,7 +27,7 @@ export async function datosCalendario(
     turnos: porMes[i].filter((t) => !alcance.franjaId || t.franjaId === alcance.franjaId).map((t) => ({ ...t, clientes: nombres(t) })),
   }));
   const ids = [...new Set(meses.flatMap((m) => m.turnos.flatMap((t) => (t.rutinaId ? [t.rutinaId] : []))))];
-  const rutinas = (await consultas.rutinasPorId(sesion.gimnasioId, ids)).map((r) => ({ ...r, enfoque: enfoquePrincipal(r.bloques) }));
+  const rutinas = await consultas.rutinasPorId(sesion.gimnasioId, ids);
   return { hoy: hoy.valor, dias: [...horario.dias].sort((a, b) => ordenEnSemana(a) - ordenEnSemana(b)), meses, rutinas };
 }
 

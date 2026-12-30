@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { diferencias, enfoquePrincipal, ordenarPorDia } from "@/modules/biblioteca/domain/Planes";
+import { diferencias, ordenarPorDia } from "@/modules/biblioteca/domain/Planes";
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeBiblioteca, casosDeOperacion } from "../../../../_servidor/contenedor";
@@ -84,7 +84,7 @@ export default async function RevisarPlan({ params }: { params: Promise<{ id: st
         <ul className="mt-2 divide-y divide-borde">
           {ordenarPorDia(rutinas.filter((r) => usadas.has(r.id)), plan!.asignaciones).map((r) => (
             <li key={r.id}>
-              <FilaRutina nombre={r.nombre} enfoque={enfoquePrincipal(r.bloques)} minutos={r.bloques.reduce((s, b) => s + b.minutos, 0)}>
+              <FilaRutina nombre={r.nombre} bloques={r.bloques}>
                 <DetalleRutina bloques={r.bloques} />
               </FilaRutina>
             </li>

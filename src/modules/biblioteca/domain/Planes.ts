@@ -102,13 +102,11 @@ export function partesConHora<B extends { minutos: number }>(bloques: readonly B
   });
 }
 
-/** Pilar al que la rutina dedica más minutos, sin contar calentamiento ni enfriamiento. */
-export function enfoquePrincipal(bloques: readonly { tipo: string; minutos: number }[]): string {
-  const minutos = new Map<string, number>();
-  for (const b of bloques) {
-    if (b.tipo !== "calentamiento" && b.tipo !== "enfriamiento") minutos.set(b.tipo, (minutos.get(b.tipo) ?? 0) + b.minutos);
-  }
-  return [...minutos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? bloques[0]?.tipo ?? "calentamiento";
+/** Los pilares que trabaja la rutina y sus minutos, en el orden de siempre. Calentamiento y enfriamiento solo cuentan si no hay otra cosa. */
+export function pilaresDe(bloques: readonly { tipo: string; minutos: number }[]): { tipo: TipoBloque; minutos: number }[] {
+  const todos = TIPOS_BLOQUE.map((tipo) => ({ tipo, minutos: bloques.reduce((s, b) => s + (b.tipo === tipo ? b.minutos : 0), 0) })).filter((p) => p.minutos > 0);
+  const pilares = todos.filter((p) => p.tipo !== "calentamiento" && p.tipo !== "enfriamiento");
+  return pilares.length > 0 ? pilares : todos.slice(0, 1);
 }
 
 const separarDia = (nombre: string) => {
@@ -122,10 +120,10 @@ export function nombreEnDia(nombre: string, dia: number): string {
   return s.dia === dia ? s.resto : nombre;
 }
 
-/** Nombre para otra versión de una rutina: "Fuerza 1" → "Fuerza 2"; "Fuerza" → "Fuerza 2"; se salta los que ya existen. */
+/** Nombre para otra versión de una rutina: "Fuerza 1" → "Fuerza 2"; "Lunes · Fuerza" → "Fuerza 2"; se salta los que ya existen. */
 export function siguienteNombre(nombre: string, existentes: readonly string[]): string {
   const usados = new Set(existentes.map((n) => n.trim().toLowerCase()));
-  const [, base, numero] = /^(.*?)(?:\s+(\d{1,3}))?$/.exec(nombre.trim())!;
+  const [, base, numero] = /^(.*?)(?:\s+(\d{1,3}))?$/.exec(separarDia(nombre.trim()).resto)!;
   for (let n = Number(numero ?? 1) + 1; ; n++) {
     const candidato = `${base.slice(0, 55).trimEnd()} ${n}`;
     if (!usados.has(candidato.toLowerCase())) return candidato;

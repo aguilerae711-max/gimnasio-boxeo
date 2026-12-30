@@ -85,8 +85,7 @@ export function Supervision({ hoy, hora, zonaHoraria, turnos, rutinas }: Props) 
               {rutina ? (
                 <FilaRutina
                   nombre={`Coach ${t.coach}`}
-                  enfoque={rutina.enfoque}
-                  minutos={rutina.bloques.reduce((s, b) => s + b.minutos, 0)}
+                  bloques={rutina.bloques}
                   nota={`${nombreEnDia(rutina.nombre, dia)} · ${cuantos(nombres)}`}
                   destacado={
                     parte && (

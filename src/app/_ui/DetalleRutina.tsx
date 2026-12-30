@@ -1,4 +1,4 @@
-import { partesConHora } from "@/modules/biblioteca/domain/Planes";
+import { partesConHora, pilaresDe } from "@/modules/biblioteca/domain/Planes";
 import type { ComoHacerlo } from "@/modules/biblioteca/infrastructure/BibliotecaPostgres";
 import { COLOR_ENFOQUE, TIPO_BLOQUE } from "./formato";
 import { ComoSeHace } from "./Ilustracion";
@@ -85,19 +85,28 @@ export function Asignados({ nombres }: { nombres: readonly string[] }) {
 
 export const cuantos = (nombres: readonly string[]) => (nombres.length === 0 ? "sin clientes" : `${nombres.length} ${nombres.length === 1 ? "cliente" : "clientes"}`);
 
+/** Franja con el color de cada pilar de la rutina, del largo de sus minutos. */
+export function FranjaPilares({ bloques, vertical = false }: { bloques: readonly BloqueVisible[]; vertical?: boolean }) {
+  return (
+    <span aria-hidden className={`flex overflow-hidden rounded-full ${vertical ? "h-8 w-1 shrink-0 flex-col" : "h-[3px] min-w-0 flex-1"}`}>
+      {pilaresDe(bloques).map((p) => (
+        <span key={p.tipo} style={{ flex: `${p.minutos} 1 0`, background: COLOR_ENFOQUE[p.tipo] }} />
+      ))}
+    </span>
+  );
+}
+
 /** Una rutina cerrada en un renglón; se abre al tocarla. */
 export function FilaRutina({
   nombre,
-  enfoque,
-  minutos,
+  bloques,
   nota,
   destacado,
   abierta = false,
   children,
 }: {
   nombre: string;
-  enfoque: string;
-  minutos: number;
+  bloques: readonly BloqueVisible[];
   nota?: string;
   /** Lo que se está trabajando en este momento. */
   destacado?: React.ReactNode;
@@ -107,13 +116,13 @@ export function FilaRutina({
   return (
     <details open={abierta}>
       <summary className="flex min-h-12 cursor-pointer select-none items-center gap-3 py-2">
-        <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: COLOR_ENFOQUE[enfoque] }} />
+        <FranjaPilares bloques={bloques} vertical />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{nombre}</span>
           {nota && <span className="cifras block text-xs text-texto-suave">{nota}</span>}
           {destacado && <span className="mt-1 block text-sm">{destacado}</span>}
         </span>
-        <span className="cifras whitespace-nowrap text-xs text-texto-suave">{minutos} min</span>
+        <span className="cifras whitespace-nowrap text-xs text-texto-suave">{bloques.reduce((s, b) => s + b.minutos, 0)} min</span>
         <span aria-hidden className="flecha text-[10px] text-texto-suave transition-transform">
           ▶
         </span>

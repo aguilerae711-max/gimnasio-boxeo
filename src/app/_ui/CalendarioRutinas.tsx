@@ -5,8 +5,8 @@ import { useState } from "react";
 import { nombreEnDia } from "@/modules/biblioteca/domain/Planes";
 import { NOMBRE_DIA, porHorario } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
-import { Asignados, cuantos, DetalleRutina, FilaRutina, type BloqueVisible } from "./DetalleRutina";
-import { COLOR_ENFOQUE } from "./formato";
+import { Asignados, cuantos, DetalleRutina, FilaRutina, FranjaPilares, type BloqueVisible } from "./DetalleRutina";
+import { COLOR_ENFOQUE, TIPO_BLOQUE } from "./formato";
 import { PonerRutina, type RutinaParaElegir } from "./PonerRutina";
 
 /** Horarios que caben en la casilla de un día; si hay más, el último renglón dice cuántos faltan. */
@@ -32,7 +32,7 @@ interface Props {
   /** Días que abre el gimnasio, de lunes a domingo. */
   dias: number[];
   meses: { mes: string; turnos: Turno[] }[];
-  rutinas: { id: string; nombre: string; enfoque: string; bloques: BloqueVisible[] }[];
+  rutinas: { id: string; nombre: string; bloques: BloqueVisible[] }[];
   /** Cliente: sus días pagados y cuándo vence. */
   pagados?: { desde: string; hasta: string }[];
   vence?: string;
@@ -133,14 +133,15 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
               } ${activo ? "ring-2 ring-white" : f === vence ? "ring-2 ring-[#f1d9a8]" : ""}`}
             >
               <span className={`cifras text-sm leading-none ${f === hoy ? "rounded-full bg-acento px-1.5 py-0.5 font-bold text-white" : ""}`}>{Number(f.slice(8))}</span>
-              {nombre && <span className="w-full truncate text-center text-[10px] leading-tight tracking-[-0.03em] text-[#c9ccd3]">{nombre}</span>}
+              {nombre && <span className="line-clamp-2 w-full break-words text-center text-[10px] leading-tight tracking-[-0.03em] text-[#c9ccd3]">{nombre}</span>}
               {visibles.map((h) => (
                 <span key={h.inicio + h.fin} className="cifras flex w-full flex-col items-center text-[10px] leading-tight text-[#c9ccd3]">
                   {h.inicio}
                   <span className="mt-0.5 flex h-[3px] w-3/4 gap-0.5">
-                    {[...new Set(h.turnos.map((x) => (x.rutinaId ? rutina.get(x.rutinaId)?.enfoque : undefined)))].map((e) => (
-                      <span key={e ?? "sin"} className="h-full flex-1 rounded-full" style={{ background: e ? COLOR_ENFOQUE[e] : "rgb(255 255 255 / 0.12)" }} />
-                    ))}
+                    {h.turnos.map((x) => {
+                      const r = x.rutinaId ? rutina.get(x.rutinaId) : undefined;
+                      return r ? <FranjaPilares key={x.coachId} bloques={r.bloques} /> : <span key={x.coachId} className="h-full flex-1 rounded-full bg-white/[0.12]" />;
+                    })}
                   </span>
                 </span>
               ))}
@@ -149,6 +150,17 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
           );
         })}
       </div>
+
+      {hayRutinas && (
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-texto-suave">
+          {["fuerza", "velocidad", "resistencia", "estrategia"].map((p) => (
+            <span key={p} className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full" style={{ background: COLOR_ENFOQUE[p] }} />
+              <span className="capitalize">{TIPO_BLOQUE[p]}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       {pagados.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-texto-suave">
@@ -188,8 +200,7 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
                       {r ? (
                         <FilaRutina
                           nombre={nombreEnDia(r.nombre, dia)}
-                          enfoque={r.enfoque}
-                          minutos={r.bloques.reduce((s, b) => s + b.minutos, 0)}
+                          bloques={r.bloques}
                           nota={nota}
                           abierta={delDia.length === 1}
                         >

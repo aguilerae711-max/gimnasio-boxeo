@@ -224,3 +224,12 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect((await repo.plan(GIMNASIO, coachChato, "2026-12"))!.estado).toBe("borrador");
   });
 });
+
+describe("nombres de las rutinas de Mike", () => {
+  it("quedan por lo que trabajan y un número, sin el día", async () => {
+    const { sql, cerrar } = await servidorDePrueba(55_450);
+    const coach = (await new BibliotecaPostgres(sql).coachDelUsuario(GIMNASIO, MIKE))!.id;
+    expect((await new ConsultasBiblioteca(sql).rutinasParaElegir(GIMNASIO, coach)).map((r) => r.nombre)).toEqual(["Estrategia 1", "Fuerza 1", "Resistencia 1", "Sparring 1", "Velocidad 1"]);
+    await cerrar();
+  }, 60_000);
+});

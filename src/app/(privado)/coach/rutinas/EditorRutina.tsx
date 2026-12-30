@@ -56,7 +56,7 @@ export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | 
       <input type="hidden" name="rutina" value={JSON.stringify(rutina)} />
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-[#c9ccd3]">Nombre de la rutina</span>
-        <input value={rutina.nombre} onChange={(e) => setRutina({ ...rutina, nombre: e.target.value })} placeholder="Ej. Técnica y saco" required className={campo} />
+        <input value={rutina.nombre} onChange={(e) => setRutina({ ...rutina, nombre: e.target.value })} placeholder="Ej. Fuerza 1" required className={campo} />
       </label>
 
       {rutina.bloques.map((b, i) => {

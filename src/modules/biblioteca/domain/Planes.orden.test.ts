@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveTurno, enfoquePrincipal, nombreEnDia, ordenarPorDia, siguienteNombre } from "./Planes";
+import { claveTurno, nombreEnDia, ordenarPorDia, pilaresDe, siguienteNombre } from "./Planes";
 
 const r = (nombre: string) => ({ id: nombre, nombre });
 
@@ -23,16 +23,20 @@ describe("orden de las rutinas", () => {
     expect(nombreEnDia("Lunes", 1)).toBe("Lunes");
   });
 
-  it("el enfoque es el pilar con más minutos, sin calentamiento ni enfriamiento", () => {
-    expect(enfoquePrincipal([{ tipo: "calentamiento", minutos: 60 }, { tipo: "fuerza", minutos: 10 }, { tipo: "velocidad", minutos: 12 }, { tipo: "fuerza", minutos: 5 }])).toBe("fuerza");
-    expect(enfoquePrincipal([{ tipo: "calentamiento", minutos: 20 }])).toBe("calentamiento");
+  it("junta los minutos de cada pilar, sin calentamiento ni enfriamiento salvo que no haya otro", () => {
+    expect(pilaresDe([{ tipo: "calentamiento", minutos: 60 }, { tipo: "velocidad", minutos: 12 }, { tipo: "fuerza", minutos: 10 }, { tipo: "fuerza", minutos: 5 }])).toEqual([
+      { tipo: "fuerza", minutos: 15 },
+      { tipo: "velocidad", minutos: 12 },
+    ]);
+    expect(pilaresDe([{ tipo: "calentamiento", minutos: 20 }, { tipo: "enfriamiento", minutos: 5 }])).toEqual([{ tipo: "calentamiento", minutos: 20 }]);
+    expect(pilaresDe([])).toEqual([]);
   });
 });
 
 describe("siguiente nombre de una rutina", () => {
   it("sube el número y se salta los que ya existen", () => {
     expect(siguienteNombre("Fuerza 1", ["Fuerza 1"])).toBe("Fuerza 2");
-    expect(siguienteNombre("Lunes · Fuerza", ["lunes · fuerza 2"])).toBe("Lunes · Fuerza 3");
+    expect(siguienteNombre("Lunes · Fuerza", ["fuerza 2"])).toBe("Fuerza 3");
     expect(siguienteNombre("x".repeat(60), []).length).toBeLessThanOrEqual(60);
   });
 });
