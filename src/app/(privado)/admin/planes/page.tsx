@@ -12,9 +12,11 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const mes = (await searchParams).mes === siguiente ? siguiente : hoy.mes;
-  const [planes, calendario] = await Promise.all([
-    casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria).consultas.planesDelMes(sesion.gimnasioId, mes),
+  const { consultas } = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
+  const [planes, calendario, opciones] = await Promise.all([
+    consultas.planesDelMes(sesion.gimnasioId, mes),
     datosCalendario(sesion, { meses: [mes], conClientes: true }),
+    consultas.rutinasParaElegir(sesion.gimnasioId, null),
   ]);
 
   return (
@@ -56,7 +58,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
       </Tarjeta>
       {calendario.meses[0].turnos.length > 0 && (
         <Tarjeta className="px-4!">
-          <CalendarioRutinas key={mes} {...calendario} porCoach />
+          <CalendarioRutinas key={mes} {...calendario} porCoach opciones={opciones} />
         </Tarjeta>
       )}
     </>

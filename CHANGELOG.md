@@ -7,6 +7,18 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.27.0] - 2026-12-29 · Rutina directa en cada turno
+
+### Agregado
+
+- **Turnos sin rutina**: cuando un coach recibe un turno nuevo, en Rutinas le aparece un aviso con la rutina de ese mismo día ya elegida. Guarda todos con un toque.
+- **Cambiar la rutina de un turno** desde el calendario, aunque el plan ya esté aprobado. También lo puede hacer la administración en Planes.
+- **Crear otra a partir de la que ya tiene**: de «Fuerza 1» sale una copia llamada «Fuerza 2»; cambia los ejercicios y al guardar queda en ese turno.
+
+### Cambiado
+
+- Poner o cambiar la rutina de un turno ya no espera al plan del mes siguiente ni a una nueva aprobación. El primer plan de un coach sí se sigue enviando a la administración.
+
 ## [0.26.0] - 2026-12-29 · Ejercicios con dibujo e instrucciones
 
 ### Agregado

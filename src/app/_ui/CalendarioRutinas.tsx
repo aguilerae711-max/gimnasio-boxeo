@@ -7,6 +7,7 @@ import { NOMBRE_DIA, porHorario } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { Asignados, cuantos, DetalleRutina, FilaRutina, type BloqueVisible } from "./DetalleRutina";
 import { COLOR_ENFOQUE } from "./formato";
+import { PonerRutina, type RutinaParaElegir } from "./PonerRutina";
 
 /** Horarios que caben en la casilla de un día; si hay más, el último renglón dice cuántos faltan. */
 const MAX_HORARIOS = 3;
@@ -18,6 +19,7 @@ interface Turno {
   dia: number;
   inicio: string;
   fin: string;
+  franjaId: string;
   coachId: string;
   coach: string;
   rutinaId: string | null;
@@ -38,10 +40,12 @@ interface Props {
   porCoach?: boolean;
   /** Coach: enlace para editar la rutina que está viendo. */
   editar?: boolean;
+  /** Coach y administración: rutinas que se pueden poner en cada turno. */
+  opciones?: RutinaParaElegir[];
 }
 
 /** El mes de un vistazo: cada día con sus horarios y el color de lo que se trabaja; al tocarlo se ve cada horario con su rutina. */
-export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], vence, porCoach = false, editar = false }: Props) {
+export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], vence, porCoach = false, editar = false, opciones }: Props) {
   const fechas = meses.map(({ mes }) => {
     const primero = Fecha.de(`${mes}-01`);
     return Array.from({ length: primero.diasHasta(primero.sumarMeses(1)) }, (_, i) => primero.sumarDias(i).valor).filter((f) => dias.includes(diaSemana(f)));
@@ -176,6 +180,9 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
                 {h.turnos.map((x) => {
                   const r = x.rutinaId ? rutina.get(x.rutinaId) : undefined;
                   const nota = [porCoach ? `Coach ${x.coach}` : "", x.clientes ? cuantos(x.clientes) : ""].filter(Boolean).join(" · ");
+                  const poner = opciones && (
+                    <PonerRutina key={`${mes}-${x.rutinaId}`} turno={x} mes={mes} opciones={opciones.filter((o) => o.coachId === x.coachId)} crear={editar} />
+                  );
                   return (
                     <li key={x.coachId}>
                       {r ? (
@@ -187,6 +194,12 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
                           abierta={delDia.length === 1}
                         >
                           <Asignados nombres={x.clientes ?? []} />
+                          {poner && (
+                            <details className="mb-4">
+                              <summary className="cursor-pointer text-sm font-semibold">Cambiar rutina de este turno</summary>
+                              <div className="pt-3">{poner}</div>
+                            </details>
+                          )}
                           <DetalleRutina bloques={r.bloques} />
                           {editar && (
                             <Link href={`/coach/rutinas?editar=${r.id}`} className="mt-3 inline-block text-sm">
@@ -199,6 +212,7 @@ export function CalendarioRutinas({ hoy, dias, meses, rutinas, pagados = [], ven
                           <p className="text-texto-suave">Sin rutina todavía</p>
                           {nota && <p className="cifras mb-2 text-xs text-texto-suave">{nota}</p>}
                           <Asignados nombres={x.clientes ?? []} />
+                          {poner}
                         </div>
                       )}
                     </li>

@@ -122,6 +122,16 @@ export function nombreEnDia(nombre: string, dia: number): string {
   return s.dia === dia ? s.resto : nombre;
 }
 
+/** Nombre para otra versión de una rutina: "Fuerza 1" → "Fuerza 2"; "Fuerza" → "Fuerza 2"; se salta los que ya existen. */
+export function siguienteNombre(nombre: string, existentes: readonly string[]): string {
+  const usados = new Set(existentes.map((n) => n.trim().toLowerCase()));
+  const [, base, numero] = /^(.*?)(?:\s+(\d{1,3}))?$/.exec(nombre.trim())!;
+  for (let n = Number(numero ?? 1) + 1; ; n++) {
+    const candidato = `${base.slice(0, 55).trimEnd()} ${n}`;
+    if (!usados.has(candidato.toLowerCase())) return candidato;
+  }
+}
+
 /** De lunes a domingo según el día en que se usan; si aún no se usan, según el día de su nombre; al final, el resto por nombre. */
 export function ordenarPorDia<T extends { id: string; nombre: string }>(rutinas: readonly T[], asignaciones?: Asignaciones): T[] {
   const primero = new Map<string, number>();

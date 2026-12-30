@@ -109,7 +109,7 @@ export default async function HoyCoach() {
                         Rutina: <b>{nombreEnDia(rutina, t.diaSemana)}</b> · <Link href="/coach/rutinas">Ver rutina</Link>
                       </>
                     ) : (
-                      <span className="text-texto-suave">Sin rutina en tu plan para este turno.</span>
+                      <span className="text-texto-suave">Sin rutina para este turno. <Link href="/coach/rutinas">Elegirla</Link></span>
                     )}
                   </p>
                   <p className="mt-3 text-xs text-texto-suave">

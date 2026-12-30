@@ -27,7 +27,7 @@ const bloqueVacio = (): Bloque => ({ tipo: "estrategia", minutos: 20, rounds: nu
  * Arma la rutina de un turno: bloques que duran cierto tiempo o cierto número de rounds,
  * con ejercicios de la biblioteca y una nota opcional para los clientes.
  */
-export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; inicial: Rutina | null; ejercicios: { id: string; nombre: string; enfoque: string; grupo: string | null }[] }) {
+export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | null; inicial: Rutina | null; turno?: { clave: string; mes: string }; ejercicios: { id: string; nombre: string; enfoque: string; grupo: string | null }[] }) {
   const [rutina, setRutina] = useState<Rutina>(inicial ?? { nombre: "", descripcion: "", bloques: [{ ...bloqueVacio(), tipo: "calentamiento", minutos: 15 }] });
   const [estado, enviar, enviando] = useActionState<EstadoFormulario, FormData>(guardarRutina, {});
   const total = rutina.bloques.reduce((s, b) => s + (Number(b.minutos) || 0), 0);
@@ -47,6 +47,12 @@ export function EditorRutina({ id, inicial, ejercicios }: { id: string | null; i
   return (
     <form action={enviar} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={id ?? ""} />
+      {turno && (
+        <>
+          <input type="hidden" name="turno" value={turno.clave} />
+          <input type="hidden" name="mes" value={turno.mes} />
+        </>
+      )}
       <input type="hidden" name="rutina" value={JSON.stringify(rutina)} />
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-[#c9ccd3]">Nombre de la rutina</span>

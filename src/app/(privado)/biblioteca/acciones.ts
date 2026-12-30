@@ -15,7 +15,7 @@ async function casos(permiso: string) {
 }
 
 function refrescar() {
-  ["/biblioteca", "/coach/rutinas", "/coach/plan", "/coach", "/admin/planes"].forEach((r) => revalidatePath(r));
+  ["/biblioteca", "/coach/rutinas", "/coach/plan", "/coach", "/admin", "/admin/planes"].forEach((r) => revalidatePath(r));
   revalidatePath("/admin/planes/[id]", "page");
 }
 
@@ -76,6 +76,15 @@ export async function guardarRutina(_: EstadoFormulario, datos: FormData): Promi
     const rutina = JSON.parse(texto(datos, "rutina")) as Rutina;
     const id = await c.guardarRutina.ejecutar(sesion, texto(datos, "id") || null, rutina);
     destino = `/coach/rutinas?guardada=${id}`;
+    const turno = texto(datos, "turno");
+    if (turno) {
+      // La rutina ya quedó guardada: si el turno cambió mientras tanto, se avisa y se elige a mano.
+      try {
+        await c.ponerRutinas.ejecutar(sesion, { coachId: null, mes: texto(datos, "mes"), asignaciones: new Map([[turno, id]]) });
+      } catch {
+        destino += "&sinturno=1";
+      }
+    }
   } catch (e) {
     return { error: e instanceof SyntaxError ? "No se pudo leer la rutina." : mensajeDeError(e) };
   }
@@ -83,17 +92,29 @@ export async function guardarRutina(_: EstadoFormulario, datos: FormData): Promi
   redirect(destino);
 }
 
+const turnosElegidos = (datos: FormData) =>
+  new Map([...datos.entries()].flatMap(([clave, valor]): [string, string][] => (clave.startsWith("t_") && valor ? [[clave.slice(2), String(valor)]] : [])));
+
+/** Pone la rutina de uno o varios turnos, desde el calendario o el aviso de turnos sin rutina. */
+export async function ponerRutinas(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion();
+  const c = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
+  try {
+    const r = await c.ponerRutinas.ejecutar(sesion, { coachId: texto(datos, "coachId") || null, mes: texto(datos, "mes"), asignaciones: turnosElegidos(datos) });
+    refrescar();
+    return { ok: r.vigente ? "Listo, ya aparece en el calendario." : "Guardado en tu plan. Cuando tengas todos los turnos, envíalo en Mi plan." };
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+}
+
 export async function guardarPlan(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const { sesion, c } = await casos("plan.enviar");
-  const asignaciones = new Map<string, string>();
-  for (const [clave, valor] of datos.entries()) {
-    if (clave.startsWith("t_") && valor) asignaciones.set(clave.slice(2), String(valor));
-  }
   try {
     const r = await c.guardarPlan.ejecutar(sesion, {
       mes: texto(datos, "mes"),
       esFijo: datos.get("fijo") === "si",
-      asignaciones,
+      asignaciones: turnosElegidos(datos),
       enviar: texto(datos, "accion") === "enviar",
     });
     refrescar();

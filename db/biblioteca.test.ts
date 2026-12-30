@@ -8,6 +8,7 @@ import {
   GuardarPlanDeTrabajo,
   GuardarRutina,
   MantenerPlan,
+  PonerRutinas,
   ProponerEjercicio,
   RevisarPlan,
   type DependenciasBiblioteca,
@@ -184,5 +185,42 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect(await consultas.turnosConRutina(GIMNASIO, "2027-01", coachChato)).toEqual([]);
     expect((await consultas.rutinasPorId(GIMNASIO, [rutinaB]))[0].bloques[1].elementos[0].ejercicio).toBe("Sombra");
     expect(await consultas.rutinasPorId(GIMNASIO, [])).toEqual([]);
+  });
+
+  it("un turno nuevo se llena con el plan ya aprobado, vale para el mes siguiente y respeta lo ya elegido", async () => {
+    const repo = new BibliotecaPostgres(sql);
+    const coachMike = (await repo.coachDelUsuario(GIMNASIO, MIKE))!.id;
+    const coachChato = (await repo.coachDelUsuario(GIMNASIO, CHATO))!.id;
+    const poner = new PonerRutinas(d(COACH));
+    const franja = (await new OperacionPostgres(sql).horario(GIMNASIO)).franjas.find((f) => f.inicio !== "18:00")!.id;
+    const nuevo = claveTurno(1, franja);
+    const uno = (turno: string, rutina: string) => ({ coachId: null, mes: "2026-12", asignaciones: new Map([[turno, rutina]]) });
+    await expect(poner.ejecutar(mike, uno(nuevo, rutinaA))).rejects.toThrow(/ya no está en el horario/);
+    await new AsignarTurno({ repositorio: new OperacionPostgres(sql), autorizacion: autorizacionConPermisos(ADMIN), auditoria: new AuditoriaPostgres(sql), reloj: { ahora: () => ahora }, ids: idsAleatorios }).ejecutar(admin, { coachId: coachMike, franjaId: franja, diaSemana: 1, cupoMax: null });
+
+    expect(await poner.ejecutar(mike, uno(nuevo, rutinaA))).toEqual({ vigente: true });
+    const diciembre = (await repo.plan(GIMNASIO, coachMike, "2026-12"))!;
+    expect(diciembre).toMatchObject({ estado: "aprobado" });
+    expect(Object.fromEntries(diciembre.asignaciones)).toEqual({ [turnos[0]]: rutinaA, [turnos[1]]: rutinaB, [nuevo]: rutinaA });
+    // Enero (borrador) tenía otra rutina en el primer turno: se respeta; el nuevo se agrega.
+    await poner.ejecutar(mike, uno(turnos[0], rutinaA));
+    const enero = (await repo.plan(GIMNASIO, coachMike, "2027-01"))!;
+    expect(enero.estado).toBe("borrador");
+    expect(Object.fromEntries(enero.asignaciones)).toEqual({ [turnos[0]]: rutinaB, [nuevo]: rutinaA });
+    // Noviembre no cambia.
+    expect((await repo.plan(GIMNASIO, coachMike, "2026-11"))!.asignaciones.has(nuevo)).toBe(false);
+
+    // Otro coach no puede; la administración sí, pero solo con rutinas de ese coach.
+    await expect(poner.ejecutar(chato, { ...uno(nuevo, rutinaB), coachId: coachMike })).rejects.toThrow();
+    await expect(new PonerRutinas(d(ADMIN)).ejecutar(admin, { ...uno(nuevo, idsAleatorios.nuevo()), coachId: coachMike })).rejects.toThrow(/no es de este coach/);
+    await new PonerRutinas(d(ADMIN)).ejecutar(admin, { ...uno(nuevo, rutinaB), coachId: coachMike });
+    expect((await repo.plan(GIMNASIO, coachMike, "2026-12"))!.asignaciones.get(nuevo)).toBe(rutinaB);
+    expect((await repo.plan(GIMNASIO, coachMike, "2027-01"))!.asignaciones.get(nuevo)).toBe(rutinaB);
+
+    // Sin plan aprobado, lo del coach queda en borrador y nadie más lo ve todavía.
+    await new AsignarTurno({ repositorio: new OperacionPostgres(sql), autorizacion: autorizacionConPermisos(ADMIN), auditoria: new AuditoriaPostgres(sql), reloj: { ahora: () => ahora }, ids: idsAleatorios }).ejecutar(admin, { coachId: coachChato, franjaId: franja, diaSemana: 5, cupoMax: null });
+    const deChato = (await consultas.rutinasParaElegir(GIMNASIO, coachChato))[0].id;
+    expect(await poner.ejecutar(chato, uno(claveTurno(5, franja), deChato))).toEqual({ vigente: false });
+    expect((await repo.plan(GIMNASIO, coachChato, "2026-12"))!.estado).toBe("borrador");
   });
 });

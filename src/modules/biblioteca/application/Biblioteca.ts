@@ -48,6 +48,8 @@ export interface RepositorioBiblioteca {
   turnosDelCoach(gimnasioId: string, coachId: string): Promise<{ dia: number; franjaId: string }[]>;
   plan(gimnasioId: string, coachId: string, mes: string): Promise<PlanGuardado | null>;
   planPorId(gimnasioId: string, id: string): Promise<PlanGuardado | null>;
+  /** El último aprobado hasta ese mes: el que rige. */
+  planAprobado(gimnasioId: string, coachId: string, mes: string): Promise<PlanGuardado | null>;
   guardarPlan(gimnasioId: string, p: PlanGuardado & { basadoEnId: string | null; enviadoEn: Date | null }): Promise<void>;
   revisarPlan(gimnasioId: string, id: string, d: { estado: EstadoPlan; comentario: string | null; por: string; en: Date }): Promise<void>;
 }
@@ -251,6 +253,59 @@ export class GuardarPlanDeTrabajo {
       estado,
     });
     return { id, estado };
+  }
+}
+
+/**
+ * Pone o cambia la rutina de algunos turnos sin rehacer el plan: el coach en los suyos; la administración, en los de cualquiera.
+ * Con un plan aprobado vale de inmediato y también para el mes siguiente, salvo que ahí ya se haya elegido otra cosa.
+ * Sin plan aprobado, lo que pone el coach queda en su borrador hasta que lo envíe.
+ */
+export class PonerRutinas {
+  constructor(private readonly d: DependenciasBiblioteca) {}
+
+  async ejecutar(actor: Actor, s: { coachId: string | null; mes: string; asignaciones: ReadonlyMap<string, string> }): Promise<{ vigente: boolean }> {
+    const { repositorio } = this.d;
+    const propio = await repositorio.coachDelUsuario(actor.gimnasioId, actor.usuarioId);
+    const coachId = s.coachId ?? propio?.id;
+    if (!coachId) throw new ErrorDeDominio("no_es_coach", "Solo los coaches tienen plan de trabajo.");
+    const administracion = await this.d.autorizacion.tienePermiso(actor, PERMISO_APROBAR_PLAN);
+    if (!administracion) {
+      await exigir(this.d, actor, PERMISO_ENVIAR_PLAN);
+      if (coachId !== propio?.id) throw new SinPermiso(PERMISO_APROBAR_PLAN);
+    }
+    const [actual, siguiente] = mesesPermitidos(this.d);
+    if (s.mes !== actual && s.mes !== siguiente) throw new ErrorDeDominio("plan_mes", "El plan se arma para este mes o el siguiente.");
+    if (s.asignaciones.size === 0) throw new ErrorDeDominio("sin_rutina", "Elige al menos una rutina.");
+    const turnos = new Set((await repositorio.turnosDelCoach(actor.gimnasioId, coachId)).map((t) => claveTurno(t.dia, t.franjaId)));
+    const rutinas = new Set((await repositorio.rutinasDelCoach(actor.gimnasioId, coachId)).map((r) => r.id));
+    for (const [turno, rutina] of s.asignaciones) {
+      if (!turnos.has(turno)) throw new ErrorDeDominio("turno_ajeno", "Ese turno ya no está en el horario.");
+      if (!rutinas.has(rutina)) throw new ErrorDeDominio("rutina_ajena", "Esa rutina no es de este coach.");
+    }
+
+    const delMes = await repositorio.plan(actor.gimnasioId, coachId, s.mes);
+    const vigente = await repositorio.planAprobado(actor.gimnasioId, coachId, s.mes);
+    const despues = s.mes === actual ? await repositorio.plan(actor.gimnasioId, coachId, siguiente) : null;
+    const antes = vigente?.asignaciones ?? delMes?.asignaciones ?? new Map<string, string>();
+    const guardar = (p: PlanGuardado, cambios: Iterable<[string, string]>, basadoEnId: string | null = null) =>
+      repositorio.guardarPlan(actor.gimnasioId, { ...p, asignaciones: new Map([...p.asignaciones, ...cambios]), basadoEnId, enviadoEn: null });
+
+    if (delMes) await guardar(delMes, s.asignaciones);
+    else {
+      // El mes aún no tenía plan propio: se copia el que rige, sin tocar los meses pasados.
+      const copia = [...(vigente?.asignaciones ?? [])].filter(([t]) => turnos.has(t));
+      const estado: EstadoPlan = vigente || administracion ? "aprobado" : "borrador";
+      await guardar({ id: this.d.ids.nuevo(), coachId, mes: s.mes, esFijo: vigente?.esFijo ?? true, estado, asignaciones: new Map(copia) }, s.asignaciones, vigente?.id ?? null);
+    }
+    // Hay un plan de este mes sin aprobar: rige el anterior, y ahí también debe verse.
+    if (delMes && vigente && vigente.id !== delMes.id) await guardar(vigente, s.asignaciones);
+    if (despues) {
+      const heredados = [...s.asignaciones].filter(([t]) => !despues.asignaciones.has(t) || despues.asignaciones.get(t) === antes.get(t));
+      if (heredados.length > 0) await guardar(despues, heredados);
+    }
+    await registrar(this.d, actor, "plan.rutina_puesta", "coach", coachId, { mes: s.mes, turnos: Object.fromEntries(s.asignaciones) });
+    return { vigente: Boolean(vigente) || (!delMes && administracion) };
   }
 }
 

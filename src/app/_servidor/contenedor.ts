@@ -52,6 +52,7 @@ import {
   GuardarPlanDeTrabajo,
   GuardarRutina,
   MantenerPlan,
+  PonerRutinas,
   ProponerEjercicio,
   RevisarPlan,
 } from "@/modules/biblioteca/application/Biblioteca";
@@ -278,6 +279,7 @@ export function casosDeBiblioteca(permisos: readonly string[], zonaHoraria: stri
     guardarRutina: new GuardarRutina(d),
     guardarPlan: new GuardarPlanDeTrabajo(d),
     mantenerPlan: new MantenerPlan(d),
+    ponerRutinas: new PonerRutinas(d),
     revisarPlan: new RevisarPlan(d),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveTurno, enfoquePrincipal, nombreEnDia, ordenarPorDia } from "./Planes";
+import { claveTurno, enfoquePrincipal, nombreEnDia, ordenarPorDia, siguienteNombre } from "./Planes";
 
 const r = (nombre: string) => ({ id: nombre, nombre });
 
@@ -26,5 +26,13 @@ describe("orden de las rutinas", () => {
   it("el enfoque es el pilar con más minutos, sin calentamiento ni enfriamiento", () => {
     expect(enfoquePrincipal([{ tipo: "calentamiento", minutos: 60 }, { tipo: "fuerza", minutos: 10 }, { tipo: "velocidad", minutos: 12 }, { tipo: "fuerza", minutos: 5 }])).toBe("fuerza");
     expect(enfoquePrincipal([{ tipo: "calentamiento", minutos: 20 }])).toBe("calentamiento");
+  });
+});
+
+describe("siguiente nombre de una rutina", () => {
+  it("sube el número y se salta los que ya existen", () => {
+    expect(siguienteNombre("Fuerza 1", ["Fuerza 1"])).toBe("Fuerza 2");
+    expect(siguienteNombre("Lunes · Fuerza", ["lunes · fuerza 2"])).toBe("Lunes · Fuerza 3");
+    expect(siguienteNombre("x".repeat(60), []).length).toBeLessThanOrEqual(60);
   });
 });

@@ -128,7 +128,7 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
             </button>
           </Formulario>
         )}
-        {!editable && <p className="mt-2 text-xs text-texto-suave">{plan?.estado === "enviado" ? "En revisión: no se puede editar." : "Aprobado. Para cambiarlo, arma el plan del mes siguiente."}</p>}
+        {!editable && <p className="mt-2 text-xs text-texto-suave">{plan?.estado === "enviado" ? "En revisión: no se puede editar." : <>Aprobado. Para cambiar la rutina de un turno, tócalo en <Link href="/coach/rutinas">Rutinas</Link>.</>}</p>}
       </Desplegable>
 
       {detalle.length > 0 && (

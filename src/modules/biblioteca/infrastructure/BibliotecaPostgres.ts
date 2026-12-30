@@ -161,6 +161,12 @@ export class BibliotecaPostgres implements RepositorioBiblioteca {
     return enGimnasio(this.sql, gimnasioId, (tx) => leerPlan(tx, tx`gimnasio_id = ${gimnasioId} AND id = ${id}`));
   }
 
+  planAprobado(gimnasioId: string, coachId: string, mes: string) {
+    return enGimnasio(this.sql, gimnasioId, (tx) =>
+      leerPlan(tx, tx`gimnasio_id = ${gimnasioId} AND coach_id = ${coachId} AND estado = 'aprobado' AND mes <= ${mes} ORDER BY mes DESC LIMIT 1`),
+    );
+  }
+
   async guardarPlan(gimnasioId: string, p: PlanGuardado & { basadoEnId: string | null; enviadoEn: Date | null }) {
     await enGimnasio(this.sql, gimnasioId, async (tx) => {
       await tx`
@@ -268,6 +274,13 @@ export class ConsultasBiblioteca {
   coaches(gimnasioId: string) {
     return enGimnasio(this.sql, gimnasioId, (tx) => tx<{ id: string; apodo: string; color: string; accesoBiblioteca: boolean }[]>`
       SELECT id, apodo, color, acceso_biblioteca AS "accesoBiblioteca" FROM coach WHERE gimnasio_id = ${gimnasioId} AND estado = 'aprobado' ORDER BY apodo`);
+  }
+
+  /** Rutinas que se pueden poner en un turno: las de un coach o las de todos. */
+  rutinasParaElegir(gimnasioId: string, coachId: string | null) {
+    return enGimnasio(this.sql, gimnasioId, (tx) => tx<{ id: string; nombre: string; coachId: string }[]>`
+      SELECT id, nombre, coach_id AS "coachId" FROM rutina
+      WHERE gimnasio_id = ${gimnasioId} AND NOT archivada ${coachId ? tx`AND coach_id = ${coachId}` : tx``} ORDER BY nombre`);
   }
 
   /** Rutinas vigentes de un coach. */

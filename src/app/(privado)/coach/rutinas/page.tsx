@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
-import { enfoquePrincipal, ordenarPorDia, planVigente, type Rutina } from "@/modules/biblioteca/domain/Planes";
+import { claveTurno, enfoquePrincipal, ordenarPorDia, planVigente, siguienteNombre, type Rutina } from "@/modules/biblioteca/domain/Planes";
+import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { datosCalendario } from "../../../_servidor/calendario";
 import { casosDeBiblioteca } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
 import { CalendarioRutinas } from "../../../_ui/CalendarioRutinas";
 import { DetalleRutina, FilaRutina } from "../../../_ui/DetalleRutina";
+import { TurnosSinRutina } from "../../../_ui/PonerRutina";
 import { Desplegable, Tarjeta, Titulo } from "../../../_ui/piezas";
 import { EditorRutina } from "./EditorRutina";
 
-export default async function Rutinas({ searchParams }: { searchParams: Promise<{ editar?: string; guardada?: string }> }) {
+export default async function Rutinas({ searchParams }: { searchParams: Promise<{ editar?: string; guardada?: string; sinturno?: string; nueva?: string; turno?: string; mes?: string }> }) {
   const sesion = await requerirSesion("plan.enviar");
   const casos = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
   const yo = await casos.repositorio.coachDelUsuario(sesion.gimnasioId, sesion.usuarioId);
@@ -22,18 +24,30 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
     casos.consultas.planesDelCoach(sesion.gimnasioId, yo.id),
     datosCalendario(sesion, { coachId: yo.id, conClientes: true }),
   ]);
-  const vigente = planVigente(planes, Fecha.hoyEn(sesion.zonaHoraria, new Date()).mes);
-  const plan = vigente ? await casos.repositorio.planPorId(sesion.gimnasioId, vigente.id) : null;
+  const mesActual = Fecha.hoyEn(sesion.zonaHoraria, new Date()).mes;
+  const vigente = planVigente(planes, mesActual);
+  const plan = vigente ? await casos.repositorio.planPorId(sesion.gimnasioId, vigente.id) : await casos.repositorio.plan(sesion.gimnasioId, yo.id, mesActual);
+  if (!vigente && plan) {
+    // Aún sin plan aprobado: el coach ve en su calendario lo que lleva elegido.
+    calendario.meses.forEach((m) => m.turnos.forEach((t) => (t.rutinaId ??= plan.asignaciones.get(claveTurno(t.dia, t.franjaId)) ?? null)));
+    calendario.rutinas = todas.map((r) => ({ ...r, enfoque: enfoquePrincipal(r.bloques) }));
+  }
   const rutinas = ordenarPorDia(todas, plan?.asignaciones);
   const lector = { esAdministracion: sesion.permisos.includes("biblioteca.formalizar"), coachId: yo.id, accesoCompartido: yo.accesoBiblioteca };
   const disponibles = ejercicios.filter((e) => puedeVer(e, lector)).map((e) => ({ id: e.id, nombre: e.nombre, enfoque: e.categoria, grupo: e.grupo }));
-  const { editar, guardada } = await searchParams;
+  const { editar, guardada, sinturno, nueva, turno, mes } = await searchParams;
+  const opciones = rutinas.map((r) => ({ id: r.id, nombre: r.nombre, coachId: yo.id }));
   const enEdicion = editar ? rutinas.find((r) => r.id === editar) : null;
-  const inicial: Rutina | null = enEdicion
+  // "Crear otra para este turno": parte de una copia de la que ya tiene, con el siguiente número.
+  const base = enEdicion ?? (nueva ? rutinas.find((r) => r.id === nueva) : null);
+  const delTurno = nueva && turno && mes ? calendario.meses.find((m) => m.mes === mes)?.turnos.find((t) => claveTurno(t.dia, t.franjaId) === turno) : null;
+  const conMes = calendario.meses.find((m) => m.turnos.some((t) => !t.rutinaId));
+  const alFrente = Boolean(enEdicion || nueva);
+  const inicial: Rutina | null = base
     ? {
-        nombre: enEdicion.nombre,
-        descripcion: enEdicion.descripcion,
-        bloques: enEdicion.bloques.map((b) => ({
+        nombre: enEdicion ? base.nombre : siguienteNombre(base.nombre, rutinas.map((r) => r.nombre)),
+        descripcion: base.descripcion,
+        bloques: base.bloques.map((b) => ({
           tipo: b.tipo as Rutina["bloques"][number]["tipo"],
           minutos: b.minutos,
           rounds: b.rounds,
@@ -44,12 +58,16 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
     : null;
 
   const editor = (
-    <Desplegable titulo={enEdicion ? `Editar: ${enEdicion.nombre}` : "Nueva rutina"} abierto={Boolean(enEdicion) || rutinas.length === 0}>
-      <p className="mb-3 text-sm text-texto-suave">Lo que harás en un turno de 2 horas. Después la asignas a tus turnos en Mi plan.</p>
-      <EditorRutina key={editar ?? "nueva"} id={enEdicion?.id ?? null} inicial={inicial} ejercicios={disponibles} />
-      {enEdicion && (
+    <Desplegable titulo={enEdicion ? `Editar: ${enEdicion.nombre}` : "Nueva rutina"} abierto={alFrente || rutinas.length === 0}>
+      <p className="mb-3 text-sm text-texto-suave">
+        {delTurno
+          ? `Al guardarla queda en tu turno de cada ${NOMBRE_DIA[delTurno.dia].toLowerCase()} a las ${delTurno.inicio}.${base ? ` Es una copia de ${base.nombre}: cambia los ejercicios que quieras.` : ""}`
+          : "Lo que harás en un turno de 2 horas. Después la eliges en cada turno del calendario."}
+      </p>
+      <EditorRutina key={editar ?? `${nueva}-${turno}`} id={enEdicion?.id ?? null} inicial={inicial} ejercicios={disponibles} turno={delTurno && turno && mes ? { clave: turno, mes } : undefined} />
+      {alFrente && (
         <Link href="/coach/rutinas" className="mt-3 inline-block text-sm">
-          Cancelar y crear una nueva
+          Cancelar
         </Link>
       )}
     </Desplegable>
@@ -58,13 +76,20 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
   return (
     <>
       <Titulo antetitulo={`Coach ${sesion.nombre}`}>Mis rutinas</Titulo>
-      {guardada && <p className="rounded-xl bg-[#132a1f] px-4 py-3 text-sm text-[#6fe0a2]">Rutina guardada.</p>}
+      {guardada && <p className="rounded-xl bg-[#132a1f] px-4 py-3 text-sm text-[#6fe0a2]">{sinturno ? "Rutina guardada, pero ese turno cambió. Elígela en el calendario." : "Rutina guardada."}</p>}
 
-      {enEdicion && editor}
+      {alFrente && editor}
 
-      {!enEdicion && calendario.meses.some((m) => m.turnos.length > 0) && (
+      {!alFrente && conMes && rutinas.length > 0 && (
+        <Tarjeta>
+          <h2 className="mb-3 font-titulos text-xl font-bold uppercase">Turnos sin rutina</h2>
+          <TurnosSinRutina key={conMes.turnos.map((t) => t.rutinaId ?? "-").join()} turnos={conMes.turnos} mes={conMes.mes} opciones={opciones} />
+        </Tarjeta>
+      )}
+
+      {!alFrente && calendario.meses.some((m) => m.turnos.length > 0) && (
         <Tarjeta className="px-4!">
-          <CalendarioRutinas {...calendario} editar />
+          <CalendarioRutinas {...calendario} editar opciones={opciones} />
         </Tarjeta>
       )}
 
@@ -85,7 +110,7 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
         </Desplegable>
       )}
 
-      {!enEdicion && editor}
+      {!alFrente && editor}
     </>
   );
 }

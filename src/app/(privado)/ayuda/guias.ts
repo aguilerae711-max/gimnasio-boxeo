@@ -124,6 +124,8 @@ export const AYUDA: SeccionDeAyuda[] = [
           "Si te piden cambios, verás el comentario; corrige y vuelve a enviar. Mientras tanto sigue vigente tu plan aprobado anterior.",
           "Si tu plan es fijo, desde el día 25 te preguntamos si lo mantienes: un toque y el mes siguiente queda aprobado.",
           "En Rutinas está tu calendario del mes con tus horarios: toca un día y ves, hora por hora, la rutina y qué clientes tienes.",
+          "Si te dan un turno nuevo, en Rutinas aparece Turnos sin rutina: elige una de las que ya tienes y guarda.",
+          "Para cambiar la de un turno, tócalo en el calendario y usa Cambiar rutina de este turno. Con Crear otra partes de una copia, por ejemplo Fuerza 2, y solo cambias los ejercicios.",
         ],
       },
       {
