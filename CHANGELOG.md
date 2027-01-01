@@ -7,6 +7,17 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.29.0] - 2027-01-01 · Plan de fuerza, músculos e índices
+
+### Agregado
+
+- **Músculos del boxeo**, en Biblioteca: el cuerpo de frente y de espalda con sus músculos señalados. En rojo, naranja y azul los que más usa el boxeo; al tocar uno dice para qué sirve y qué ejercicios lo trabajan.
+- **Plan de fuerza de 3 días** (A, B y C), con sus reglas para avanzar parejo de los dos lados. En Rutinas, el coach agrega un día completo con un toque.
+- **Índices de fuerza**: niveles de principiante a élite en seis ejercicios y un cálculo rápido del nivel de un cliente. No se guarda.
+- **13 ejercicios de fuerza nuevos**, con dibujo, pasos y error a evitar. Los de fuerza dicen qué músculos trabajan.
+
+El mono, el plan y los índices solo los ven los coaches y la administración.
+
 ## [0.28.0] - 2026-12-30 · Rutinas por número y todos sus pilares
 
 ### Cambiado

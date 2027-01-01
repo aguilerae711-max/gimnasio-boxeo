@@ -1,4 +1,6 @@
 import { GRUPOS, porGrupo, puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
+import { esMusculo, MUSCULOS } from "@/modules/biblioteca/domain/Musculos";
+import { DIAS_DE_FUERZA } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { ComoSeHace } from "../../_ui/Ilustracion";
 import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
@@ -7,6 +9,8 @@ import { Desplegable, Campo, Estado, Titulo } from "../../_ui/piezas";
 import { cambiarAcceso, formalizarEjercicio, fusionarEjercicio, proponerEjercicio } from "./acciones";
 import { COLOR_ENFOQUE } from "../../_ui/formato";
 import { IlustracionGolpe } from "./IlustracionGolpe";
+import { IndicesDeFuerza } from "./IndicesDeFuerza";
+import { Mono } from "./Mono";
 
 const MANO: Record<string, string> = { adelante: "Mano de adelante", atras: "Mano de atrás", ambas: "Cualquier mano" };
 const COLOR_MANO: Record<string, string> = { adelante: "#ff6b76", atras: "#e8b04b", ambas: "#c9ccd3" };
@@ -118,6 +122,9 @@ export default async function Biblioteca() {
                             <div className="mt-2">
                               <ComoSeHace e={e} />
                             </div>
+                            {e.musculos.length > 0 && (
+                              <p className="mt-2 text-xs text-texto-suave">Trabaja: {e.musculos.filter(esMusculo).map((m) => MUSCULOS[m].nombre.toLowerCase()).join(", ")}</p>
+                            )}
                             {e.alias.length > 0 && <p className="mt-2 text-xs text-texto-suave">También: {e.alias.join(", ")}</p>}
                           </details>
                         </li>
@@ -129,6 +136,57 @@ export default async function Biblioteca() {
             </details>
           );
         })}
+      </Desplegable>
+
+      <Desplegable titulo="Músculos del boxeo">
+        <p className="mb-3 text-sm text-texto-suave">Toca un músculo para ver para qué sirve al boxear y con qué se trabaja.</p>
+        <Mono
+          ejercicios={visibles
+            .filter((e) => e.musculos.length > 0 && (e.estado === "formalizado" || e.estado === "propuesto"))
+            .map(({ id, nombre, descripcion, ejecucion, erroresComunes, dibujo, musculos }) => ({ id, nombre, descripcion, ejecucion, erroresComunes, dibujo, musculos }))}
+        />
+      </Desplegable>
+
+      <Desplegable titulo="Plan de fuerza" nota="3 días por semana">
+        <p className="mb-2 text-sm text-texto-suave">
+          Cada día junta un ejercicio pesado con barra y trabajo de un lado a la vez.
+          {yo && " En Rutinas lo agregas con un toque al crear o editar la tuya."}
+        </p>
+        {DIAS_DE_FUERZA.map((d) => (
+          <details key={d.letra} className="border-b border-borde last:border-0">
+            <summary className="flex min-h-12 cursor-pointer select-none items-center gap-3 py-2">
+              <span className="w-5 font-titulos text-2xl font-extrabold" style={{ color: COLOR_ENFOQUE.fuerza }}>
+                {d.letra}
+              </span>
+              <span className="flex-1 font-semibold">{d.titulo}</span>
+              <span className="cifras text-xs text-texto-suave">{d.minutos} min</span>
+              <span aria-hidden className="flecha text-[10px] text-texto-suave transition-transform">
+                ▶
+              </span>
+            </summary>
+            <div className="pb-4">
+              <p className="text-sm text-[#c9ccd3]">{d.enfoque}</p>
+              <ol className="mt-2 flex flex-col gap-2">
+                {d.ejercicios.map((e) => (
+                  <li key={e.nombre} className="rounded-xl bg-[#23262e] px-4 py-2.5">
+                    <p className="font-semibold">{e.nombre}</p>
+                    <p className="cifras text-sm text-[#c9ccd3]">{e.cuanto}</p>
+                    {e.equipo && <p className="text-xs text-texto-suave">{e.equipo}</p>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        ))}
+        <h3 className="mt-4 font-semibold">Para avanzar parejo</h3>
+        <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-5 text-sm text-[#c9ccd3] marker:text-texto-suave">
+          <li>De un lado a la vez, empieza con el menos hábil. El otro hace las mismas repeticiones con el mismo peso, aunque sobre energía.</li>
+          <li>Antes de subir de disco, suma 1 o 2 repeticiones por serie, o baja en 3 segundos y sube explosivo.</li>
+        </ul>
+      </Desplegable>
+
+      <Desplegable titulo="Índices de fuerza">
+        <IndicesDeFuerza />
       </Desplegable>
 
       <Desplegable titulo={esAdministracion ? "Agregar ejercicio" : "Proponer ejercicio"}>

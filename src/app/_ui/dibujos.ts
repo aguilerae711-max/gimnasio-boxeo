@@ -59,6 +59,9 @@ const ZANCADA = (...extras: Extra[]) => f([29, 23], "28,31 27,52", ["27,52 43,54
 const CORRE_A = f([35, 12], "33,20 28,42", ["28,42 41,48 37,61 42,63", "32,23 24,31 31,37"], ["28,42 23,57 10,62 8,67", "32,23 40,31 46,24"]);
 const CORRE_B = f([35, 14], "33,22 28,44", ["28,44 25,59 13,66 11,71", "32,25 40,32 46,26"], ["28,44 40,52 38,67 44,68", "32,25 23,33 29,39"]);
 const deFrente = (brazos: string[], piernas = ["27,43 26,58 25,73", "33,43 34,58 35,73"], ...extras: Extra[]) => f([30, 11], "23,21 37,21 30,21 30,42 27,43 33,43", [...piernas, ...brazos], [], ...extras);
+/** Hombros y brazos vistos desde arriba, con la liga fija a la izquierda. */
+const arribaDelTorso = (manos: [number, number]): Cuadro =>
+  f([40, 54], "26,56 54,56", [`27,55 ${manos[0] - 8},${manos[1] + 3} ${manos[0]},${manos[1]}`, `53,55 ${manos[0] + 8},${manos[1] + 3} ${manos[0]},${manos[1]}`], [], linea(`M2 ${manos[1]} L${manos[0]} ${manos[1]}`, 1.5), linea("M2 8 L2 66", 2.5));
 const COSTAL: Extra[] = [linea("M54 0 L54 12"), caja(47, 12, 14, 42)];
 const MANCUERNA = 3.5;
 
@@ -164,6 +167,46 @@ export const DIBUJOS: Record<string, Dibujo> = {
     f([9, 51], "15,54 34,54", ["34,54 46,57 46,73 52,73", "18,53 20,41 21,29"], [], linea("M4 60 L36 60", 4), linea("M10 60 L10 73"), linea("M30 60 L30 73"), disco(21, 27)),
   ]),
   curl: figura([dePie("30,23 31,34 35,44", disco(36, 46, MANCUERNA)), dePie("30,23 31,34 40,26", disco(41, 24, MANCUERNA))]),
+
+  "press-cerrado": figura([
+    f([9, 51], "15,54 34,54", ["34,54 46,57 46,73 52,73", "18,53 27,57 21,47"], [], linea("M4 60 L36 60", 4), linea("M10 60 L10 73"), linea("M30 60 L30 73"), disco(21, 45)),
+    f([9, 51], "15,54 34,54", ["34,54 46,57 46,73 52,73", "18,53 20,41 21,29"], [], linea("M4 60 L36 60", 4), linea("M10 60 L10 73"), linea("M30 60 L30 73"), disco(21, 27)),
+  ], "Manos al ancho de los hombros, codos cerca"),
+  "press-barra": figura([
+    deFrente(["23,21 16,31 18,20", "37,21 44,31 42,20"], undefined, linea("M6 20 L54 20", 2.5), linea("M6 13 L6 27", 4), linea("M54 13 L54 27", 4)),
+    deFrente(["23,21 18,10 18,-3", "37,21 42,10 42,-3"], undefined, linea("M6 -3 L54 -3", 2.5), linea("M6 -9 L6 4", 4), linea("M54 -9 L54 4", 4)),
+  ]),
+  "vuelo-lateral": figura([
+    deFrente(["23,21 20,32 19,43", "37,21 40,32 41,43"], undefined, disco(19, 45, MANCUERNA), disco(41, 45, MANCUERNA)),
+    deFrente(["23,21 13,21 4,22", "37,21 47,21 56,22"], undefined, disco(3, 23, MANCUERNA), disco(57, 23, MANCUERNA)),
+  ]),
+  "vuelo-frontal": figura([dePie("30,23 32,34 34,44", disco(34, 46, MANCUERNA)), dePie("30,23 41,23 52,23", disco(54, 23, MANCUERNA), flecha("M50 44 C 56 42, 58 37, 57 31"))]),
+  "remo-piso": figura([
+    f([50, 33], "44,37 19,43", ["19,43 31,57 26,73 32,73", "44,38 43,52 42,64"], [], disco(42, 66)),
+    f([50, 33], "44,37 19,43", ["19,43 31,57 26,73 32,73", "44,38 32,33 37,47"], [], disco(38, 50), flecha("M56 64 L56 50")),
+  ], "La barra regresa al piso cada vez"),
+  "jalon-cara": figura([
+    dePie("30,23 41,19 51,13", linea("M60 2 L60 74", 2.5), linea("M51 13 L60 12", 1.5)),
+    dePie("30,23 20,17 27,9", linea("M60 2 L60 74", 2.5), linea("M27 9 L60 12", 1.5), flecha("M52 24 L42 24")),
+  ], "Codos altos"),
+
+  // Piernas, torso y cuello con disco o liga
+  "zancada-atras": figura([dePie("30,23 31,34 31,45", disco(31, 47, MANCUERNA)), ZANCADA(disco(30, 57, MANCUERNA), flecha("M24 79 L10 79"))], "El paso es hacia atrás"),
+  "peso-muerto-una": figura([dePie("30,23 33,34 35,45", disco(36, 47, 5)), f([53, 35], "47,38 25,40", ["25,40 30,57 28,73 34,73", "47,39 45,50 43,60"], ["25,40 12,40 -1,39"], disco(43, 63, 5))]),
+  "puntas-pared": figura([
+    f([17, 14], "15,22 14,44", ["14,44 22,58 30,73 36,73", "15,25 20,35 18,45"], [], linea("M10 2 L10 74", 3)),
+    f([17, 14], "15,22 14,44", ["14,44 22,58 30,73 35,68", "15,25 20,35 18,45"], [], linea("M10 2 L10 74", 3), flecha("M44 74 L44 62")),
+  ]),
+  "golpe-liga": figura([
+    enGuardia("30,23 34,33 39,23", "29,23 31,33 35,25", linea("M2 2 L2 74", 2.5), linea("M35 25 L2 24", 1.5)),
+    recto(linea("M2 2 L2 74", 2.5), linea("M55 22 L2 24", 1.5)),
+  ]),
+  pallof: figura([
+    arribaDelTorso([40, 42]),
+    arribaDelTorso([40, 18]),
+  ], "Visto desde arriba: la liga jala de lado y el torso no gira"),
+  "plancha-disco": figura([PLANCHA_ARRIBA(disco(54, 70, 4)), f([52, 45], "45,49 24,59", ["24,59 7,71 9,74", "45,49 40,60 33,69"], ["45,49 46,61 46,73"], disco(30, 70, 4), flecha("M52 79 L36 79"))], undefined, true),
+  "cuello-liga": figura([dePie("30,23 32,33 32,43", linea("M36 11 L58 11", 1.5), linea("M58 2 L58 74", 2.5), flecha("M24 4 L14 4"))], "La liga jala y la cabeza no se mueve. Repite en las cuatro direcciones"),
 
   // Peso corporal y abdomen
   lagartija: figura([PLANCHA_ARRIBA(), PLANCHA_ABAJO()]),

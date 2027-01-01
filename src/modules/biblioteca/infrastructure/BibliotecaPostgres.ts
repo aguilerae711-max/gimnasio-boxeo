@@ -196,6 +196,8 @@ export interface EjercicioEnLista {
   ejecucion: string | null;
   erroresComunes: string | null;
   dibujo: string | null;
+  /** Códigos de `MUSCULOS`, del principal al de apoyo. */
+  musculos: string[];
   nivel: string | null;
   categoria: string;
   categoriaNombre: string;
@@ -260,7 +262,7 @@ export class ConsultasBiblioteca {
   /** Todos los ejercicios vigentes del gimnasio; la pantalla filtra con `puedeVer`. */
   ejercicios(gimnasioId: string) {
     return enGimnasio(this.sql, gimnasioId, (tx) => tx<EjercicioEnLista[]>`
-      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.dibujo, e.nivel, e.categoria_codigo AS categoria,
+      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.dibujo, e.musculos, e.nivel, e.categoria_codigo AS categoria,
              c.nombre AS "categoriaNombre", e.grupo, e.es_basico AS "esBasico", e.estado, e.visibilidad, e.creado_por_coach AS "creadoPorCoachId",
              co.apodo AS autor, coalesce((SELECT array_agg(nombre ORDER BY nombre) FROM ejercicio_alias WHERE ejercicio_id = e.id), '{}') AS alias
       FROM ejercicio e

@@ -14,6 +14,8 @@ import {
   type DependenciasBiblioteca,
 } from "@/modules/biblioteca/application/Biblioteca";
 import { DIBUJOS } from "@/app/_ui/dibujos";
+import { CODIGOS_MUSCULO, esMusculo } from "@/modules/biblioteca/domain/Musculos";
+import { bloqueDeFuerza, DIAS_DE_FUERZA } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { claveTurno, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import { BibliotecaPostgres, ConsultasBiblioteca } from "@/modules/biblioteca/infrastructure/BibliotecaPostgres";
 import { AsignarTurno } from "@/modules/operacion/application/Operacion";
@@ -92,6 +94,18 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     const usados = new Set(lista.map((e) => e.dibujo));
     expect(Object.keys(DIBUJOS).filter((k) => !usados.has(k))).toEqual([]);
     expect(lista.filter((e) => /\bkg\b/.test(`${e.descripcion} ${e.ejecucion}`)).map((e) => e.nombre)).toEqual([]);
+  });
+
+  it("todo ejercicio básico de fuerza dice qué músculos trabaja, y cada músculo del mono tiene con qué trabajarse", async () => {
+    const lista = await consultas.ejercicios(GIMNASIO);
+    expect(lista.filter((e) => e.categoria === "fuerza" && e.musculos.length === 0).map((e) => e.nombre)).toEqual([]);
+    expect(lista.flatMap((e) => e.musculos).filter((m) => !esMusculo(m))).toEqual([]);
+    expect(CODIGOS_MUSCULO.filter((m) => !lista.some((e) => e.musculos.includes(m)))).toEqual([]);
+  });
+
+  it("los días A, B y C encuentran todos sus ejercicios en la biblioteca", async () => {
+    const lista = await consultas.ejercicios(GIMNASIO);
+    for (const d of DIAS_DE_FUERZA) expect(bloqueDeFuerza(d, lista).elementos, d.letra).toHaveLength(d.ejercicios.length);
   });
 
   it("proponer avisa de parecidos (también con el glosario) y deja guardar si es distinto", async () => {

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { porGrupo } from "@/modules/biblioteca/domain/Biblioteca";
+import { bloqueDeFuerza, DIAS_DE_FUERZA, type DiaDeFuerza } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { DURACION_TURNO_MIN, TIPOS_BLOQUE, type Bloque, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import type { EstadoFormulario } from "../../../_servidor/sesion";
 import { COLOR_ENFOQUE } from "../../../_ui/formato";
@@ -42,6 +43,13 @@ export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | 
       if (destino < 0 || destino >= bloques.length) return r;
       [bloques[i], bloques[destino]] = [bloques[destino], bloques[i]];
       return { ...r, bloques };
+    });
+
+  /** Va antes del enfriamiento, si la rutina ya termina con uno. */
+  const agregarDia = (d: DiaDeFuerza) =>
+    setRutina((r) => {
+      const corte = r.bloques.at(-1)?.tipo === "enfriamiento" ? r.bloques.length - 1 : r.bloques.length;
+      return { ...r, bloques: [...r.bloques.slice(0, corte), bloqueDeFuerza(d, ejercicios), ...r.bloques.slice(corte)] };
     });
 
   return (
@@ -223,6 +231,21 @@ export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | 
       <button type="button" onClick={() => setRutina((r) => ({ ...r, bloques: [...r.bloques, bloqueVacio()] }))} className={BOTON.secundario}>
         + Agregar bloque
       </button>
+
+      <details className="rounded-xl border border-borde px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold">Agregar un día del plan de fuerza</summary>
+        <div className="mt-3 flex flex-col gap-2">
+          {DIAS_DE_FUERZA.map((d) => (
+            <button key={d.letra} type="button" onClick={() => agregarDia(d)} className="flex min-h-12 items-center gap-3 rounded-lg bg-white/[0.04] px-3 text-left text-sm hover:bg-white/[0.08]">
+              <b className="font-titulos text-xl" style={{ color: COLOR_ENFOQUE.fuerza }}>
+                {d.letra}
+              </b>
+              <span className="flex-1">{d.titulo}</span>
+              <span className="cifras text-xs text-texto-suave">{d.minutos} min</span>
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div>
         <div className="mb-1 flex justify-between text-sm">
