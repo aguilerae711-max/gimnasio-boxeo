@@ -5,6 +5,7 @@ import { casosDeBiblioteca } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
 import { CalendarioRutinas } from "../../../_ui/CalendarioRutinas";
 import { ESTADO_PLAN, nombreMes } from "../../../_ui/formato";
+import { RutinasSugeridas } from "../../../_ui/RutinasSugeridas";
 import { Estado, Tarjeta, Titulo } from "../../../_ui/piezas";
 
 export default async function Planes({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
@@ -13,10 +14,11 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const mes = (await searchParams).mes === siguiente ? siguiente : hoy.mes;
   const { consultas } = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
-  const [planes, calendario, opciones] = await Promise.all([
+  const [planes, calendario, opciones, ejercicios] = await Promise.all([
     consultas.planesDelMes(sesion.gimnasioId, mes),
     datosCalendario(sesion, { meses: [mes], conClientes: true }),
     consultas.rutinasParaElegir(sesion.gimnasioId, null),
+    consultas.ejercicios(sesion.gimnasioId),
   ]);
 
   return (
@@ -61,6 +63,8 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
           <CalendarioRutinas key={mes} {...calendario} porCoach opciones={opciones} />
         </Tarjeta>
       )}
+
+      <RutinasSugeridas ejercicios={ejercicios} />
     </>
   );
 }

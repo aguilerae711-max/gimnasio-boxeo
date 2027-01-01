@@ -296,4 +296,73 @@ export const DIBUJOS: Record<string, Dibujo> = {
   circulo: arriba([flecha("M46 62 C 64 58, 68 34, 56 22"), flecha("M34 62 C 16 58, 12 34, 24 22")], "A los dos lados, a la misma distancia", [[40, 64]], [40, 36]),
 };
 
+/**
+ * Movimiento de los dibujos de un solo momento. Los de dos se mueven del inicio al final;
+ * los que no están aquí se quedan quietos porque el ejercicio se sostiene.
+ */
+export const MOVIMIENTO_FIGURA: Record<string, { de: Cuadro; a: Cuadro; rapido?: boolean }> = {
+  movilidad: { de: deFrente(["23,21 14,20 5,13", "37,21 46,20 55,13"]), a: deFrente(["23,21 14,26 5,30", "37,21 46,26 55,30"]), rapido: true },
+  cuerda: {
+    de: f([30, 8], "30,16 30,38", ["30,38 33,50 29,62 34,65", "30,19 34,30 41,38"], ["30,19 26,30 19,38"], linea("M19 38 C -8 90, 68 90, 41 38", 1.5)),
+    a: f([30, 13], "30,21 30,43", ["30,43 33,57 30,73 35,73", "30,24 34,34 41,38"], ["30,24 26,34 19,38"], linea("M19 38 C 0 -14, 60 -14, 41 38", 1.5)),
+    rapido: true,
+  },
+  rodillas: {
+    de: f([31, 12], "30,20 29,43", ["29,43 44,42 42,57 47,58", "30,23 23,32 31,37"], ["29,43 29,58 28,72 33,73", "30,23 37,32 42,24"]),
+    a: f([31, 12], "30,20 29,43", ["29,43 29,58 28,72 33,73", "30,23 37,32 42,24"], ["29,43 44,42 42,57 47,58", "30,23 23,32 31,37"]),
+    rapido: true,
+  },
+  "talones-gluteo": {
+    de: f([32, 12], "31,20 29,43", ["29,43 31,58 19,51 17,46", "31,23 24,32 32,37"], ["29,43 30,58 28,72 33,73", "31,23 38,32 43,24"]),
+    a: f([32, 12], "31,20 29,43", ["29,43 30,58 28,72 33,73", "31,23 38,32 43,24"], ["29,43 31,58 19,51 17,46", "31,23 24,32 32,37"]),
+    rapido: true,
+  },
+  "giro-ruso": {
+    de: f([19, 34], "22,42 30,65", ["30,65 43,53 54,65 58,62", "22,44 31,52 40,46"]),
+    a: f([19, 34], "22,42 30,65", ["30,65 43,53 54,65 58,62", "22,44 23,55 32,58"]),
+  },
+  costal: {
+    de: f([27, 14], "25,22 22,43", ["22,43 31,57 33,73 39,73", "26,24 31,33 35,24"], ["22,43 17,58 8,71 13,73", "24,24 28,34 32,26"], ...COSTAL),
+    a: f([29, 14], "27,22 22,43", ["22,43 31,57 33,73 39,73", "28,24 33,33 36,24"], ["22,43 17,58 8,71 13,73", "26,24 36,23 46,24"], ...COSTAL),
+    rapido: true,
+  },
+  perilla: {
+    de: enGuardia("30,23 38,28 45,17", "29,23 36,27 42,13", linea("M38 -4 L62 -4", 3), linea("M50 -4 L50 4", 1.5), aro(50, 10, 6)),
+    a: enGuardia("30,23 38,28 41,14", "29,23 36,27 45,18", linea("M38 -4 L62 -4", 3), linea("M50 -4 L54 3", 1.5), aro(56, 8, 6)),
+    rapido: true,
+  },
+  rafaga: { de: enGuardia(), a: recto(), rapido: true },
+  colchoneta: { de: enGuardia(undefined, undefined, caja(55, 6, 6, 48)), a: recto(caja(55, 6, 6, 48)) },
+  manopleo: {
+    de: f([23, 14], "21,22 18,43", ["18,43 27,57 28,73 34,73", "22,24 27,33 31,24"], ["18,43 13,58 5,71 10,73", "20,24 24,34 28,26"], aro(48, 19, 5), linea("M53 20 L60 24", 3)),
+    a: f([24, 14], "22,22 18,43", ["18,43 27,57 28,73 34,73", "23,24 28,33 32,24"], ["18,43 13,58 5,71 10,73", "21,24 32,22 42,20"], aro(48, 19, 5), linea("M53 20 L60 24", 3)),
+    rapido: true,
+  },
+  sparring: {
+    de: f([17, 13], "15,21 12,43", ["12,43 20,57 22,73 28,73", "15,23 19,33 24,23"], ["12,43 8,58 2,71 7,73", "14,23 16,33 20,25"], aro(46, 13, 5), linea("M48 21 L51 43 L43 57 L41 73 L35 73", 3.6), linea("M51 43 L55 58 L61 71", 3.6), linea("M48 23 L44 33 L39 23", 3.6)),
+    a: f([18, 13], "16,21 12,43", ["12,43 20,57 22,73 28,73", "16,23 20,33 25,23"], ["12,43 8,58 2,71 7,73", "15,23 25,21 35,17"], aro(49, 14, 5), linea("M50 22 L51 43 L43 57 L41 73 L35 73", 3.6), linea("M51 43 L55 58 L61 71", 3.6), linea("M50 24 L45 31 L40 17", 3.6)),
+  },
+  "bloqueo-alto": { de: enGuardia(), a: enGuardia("30,23 40,24 36,12", "29,23 31,33 35,25", golpeRival("M58 2 C 60 12, 54 15, 44 14")) },
+  "bloqueo-cuerpo": { de: enGuardia(), a: f([33, 16], "31,24 26,45", ["26,45 36,57 37,73 43,73", "31,26 35,40 40,26"], ["26,45 21,59 13,71 18,73", "30,26 32,36 36,27"], golpeRival("M60 38 L42 38")) },
+  desvio: { de: enGuardia(), a: enGuardia("30,23 38,29 46,20", "29,23 31,33 35,25", golpeRival("M62 14 C 54 14, 50 10, 44 2")) },
+  "defensa-hombro": { de: enGuardia(), a: f([26, 18], "26,26 25,45", ["25,45 35,57 37,73 43,73", "31,22 34,33 26,38"], ["25,45 19,59 12,71 17,73", "24,26 22,34 28,26"], golpeRival("M60 15 C 48 15, 42 13, 34 4")) },
+};
+
+/** Recorrido de los pies cuando no basta con ir de la primera huella a la última. */
+export const MOVIMIENTO_PIES: Record<string, { adelante: Huella[]; atras: Huella[]; rapido?: boolean }> = (() => {
+  const A: Huella = [32, 38, 15];
+  const B: Huella = [48, 54, 45];
+  const libre = ([[0, 0], [0, -14], [0, 0], [0, 14], [0, 0], [-14, 0], [0, 0], [14, 0], [0, 0]] as const).map((m) => m);
+  const V1: Huella = [34, 60, 0];
+  const V2: Huella = [46, 66, 20];
+  const enV = ([[0, 0], [-18, -28], [0, 0], [18, -28], [0, 0]] as const).map((m) => m);
+  const [p, q] = paralelos;
+  return {
+    "pies-libre": { adelante: libre.map(([x, y]) => mover(A, x, y)), atras: libre.map(([x, y]) => mover(B, x, y)) },
+    toques: { adelante: [p, mover(p, 0, -5), p, p, p], atras: [q, q, q, mover(q, 0, -5), q], rapido: true },
+    pendulo: { adelante: [F0, mover(F0, 0, -6), F0], atras: [R0, mover(R0, 0, -6), R0], rapido: true },
+    "paso-v": { adelante: enV.map(([x, y]) => mover(V1, x, y)), atras: enV.map(([x, y]) => mover(V2, x, y)) },
+  };
+})();
+
 export const DIBUJO_POR_NOMBRE = (clave: string | null | undefined): Dibujo | undefined => (clave && Object.hasOwn(DIBUJOS, clave) ? DIBUJOS[clave] : undefined);

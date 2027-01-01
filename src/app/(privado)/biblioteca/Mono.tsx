@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CODIGOS_MUSCULO, MUSCULOS, type CodigoMusculo, type NivelDeUso } from "@/modules/biblioteca/domain/Musculos";
-import { ComoSeHace } from "../../_ui/Ilustracion";
+import { Ficha, type DatosDeFicha } from "./Ficha";
 import { ETIQUETAS, SILUETA, TRAZOS, type Vista } from "./trazos";
 
 export const COLOR_USO: Record<NivelDeUso | 0, string> = { 1: "#e5384f", 2: "#f08a3c", 3: "#4a9bff", 0: "#555a67" };
@@ -13,29 +13,26 @@ const USO: [NivelDeUso | 0, string][] = [
   [0, "Apoyo"],
 ];
 const colorDe = (m: CodigoMusculo) => COLOR_USO[MUSCULOS[m].nivel ?? 0];
+/** Ejercicios que se ven de entrada en cada músculo. */
+const AL_INICIO = 5;
 const BOTON_VISTA = "min-h-10 rounded-md px-4";
 
-export interface EjercicioDelMono {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  ejecucion: string | null;
-  erroresComunes: string | null;
-  dibujo: string | null;
-  musculos: string[];
-}
-
 /** El cuerpo con todos sus músculos: al tocar uno dice para qué sirve al boxear y con qué ejercicios se trabaja. */
-export function Mono({ ejercicios, inicial = "gluteo" }: { ejercicios: EjercicioDelMono[]; inicial?: CodigoMusculo }) {
+export function Mono({ ejercicios, inicial = "gluteo" }: { ejercicios: DatosDeFicha[]; inicial?: CodigoMusculo }) {
   const [musculo, setMusculo] = useState<CodigoMusculo>(inicial);
   const [vista, setVista] = useState<Vista>(TRAZOS.frente[inicial] ? "frente" : "espalda");
+  const [todos, setTodos] = useState(false);
   const elegir = (m: CodigoMusculo) => {
     setMusculo(m);
+    setTodos(false);
     if (!TRAZOS[vista][m]) setVista(vista === "frente" ? "espalda" : "frente");
   };
   const elegido = MUSCULOS[musculo];
-  // Primero los ejercicios donde es el músculo principal.
-  const suyos = ejercicios.filter((e) => e.musculos.includes(musculo)).sort((a, b) => a.musculos.indexOf(musculo) - b.musculos.indexOf(musculo));
+  // Primero los que más importan para boxear y, entre iguales, donde es el músculo principal.
+  const suyos = ejercicios
+    .filter((e) => e.musculos.includes(musculo))
+    .sort((a, b) => (b.importancia ?? 0) - (a.importancia ?? 0) || a.musculos.indexOf(musculo) - b.musculos.indexOf(musculo));
+  const visibles = todos ? suyos : suyos.slice(0, AL_INICIO);
 
   return (
     <div className="grid gap-5 md:grid-cols-2">
@@ -122,17 +119,17 @@ export function Mono({ ejercicios, inicial = "gluteo" }: { ejercicios: Ejercicio
         </div>
         <h4 className="mb-2 mt-4 text-xs font-semibold text-texto-suave">Ejercicios que lo trabajan · {suyos.length}</h4>
         <ul key={musculo} className="flex flex-col gap-2">
-          {suyos.map((e) => (
+          {visibles.map((e) => (
             <li key={e.id}>
-              <details className="rounded-xl bg-[#23262e] px-4 py-3">
-                <summary className="cursor-pointer font-semibold">{e.nombre}</summary>
-                <div className="mt-2">
-                  <ComoSeHace e={e} />
-                </div>
-              </details>
+              <Ficha e={e} />
             </li>
           ))}
         </ul>
+        {suyos.length > visibles.length && (
+          <button type="button" onClick={() => setTodos(true)} className="mt-2 min-h-11 text-sm font-semibold text-[#ff6b76]">
+            Ver los otros {suyos.length - visibles.length}
+          </button>
+        )}
       </div>
     </div>
   );

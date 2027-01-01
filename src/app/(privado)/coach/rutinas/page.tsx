@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
 import { claveTurno, ordenarPorDia, planVigente, siguienteNombre, type Rutina } from "@/modules/biblioteca/domain/Planes";
+import { bloqueDeFuerza, DIAS_DE_FUERZA } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { NOMBRE_DIA } from "@/modules/operacion/domain/Horario";
 import { Fecha } from "@/shared/domain/Fecha";
 import { datosCalendario } from "../../../_servidor/calendario";
@@ -10,10 +11,11 @@ import { requerirSesion } from "../../../_servidor/sesion";
 import { CalendarioRutinas } from "../../../_ui/CalendarioRutinas";
 import { DetalleRutina, FilaRutina } from "../../../_ui/DetalleRutina";
 import { TurnosSinRutina } from "../../../_ui/PonerRutina";
+import { RutinasSugeridas } from "../../../_ui/RutinasSugeridas";
 import { Desplegable, Tarjeta, Titulo } from "../../../_ui/piezas";
 import { EditorRutina } from "./EditorRutina";
 
-export default async function Rutinas({ searchParams }: { searchParams: Promise<{ editar?: string; guardada?: string; sinturno?: string; nueva?: string; turno?: string; mes?: string }> }) {
+export default async function Rutinas({ searchParams }: { searchParams: Promise<{ editar?: string; guardada?: string; sinturno?: string; nueva?: string; sugerida?: string; turno?: string; mes?: string }> }) {
   const sesion = await requerirSesion("plan.enviar");
   const casos = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
   const yo = await casos.repositorio.coachDelUsuario(sesion.gimnasioId, sesion.usuarioId);
@@ -34,15 +36,17 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
   }
   const rutinas = ordenarPorDia(todas, plan?.asignaciones);
   const lector = { esAdministracion: sesion.permisos.includes("biblioteca.formalizar"), coachId: yo.id, accesoCompartido: yo.accesoBiblioteca };
-  const disponibles = ejercicios.filter((e) => puedeVer(e, lector)).map((e) => ({ id: e.id, nombre: e.nombre, enfoque: e.categoria, grupo: e.grupo }));
-  const { editar, guardada, sinturno, nueva, turno, mes } = await searchParams;
+  const visibles = ejercicios.filter((e) => puedeVer(e, lector));
+  const disponibles = visibles.map((e) => ({ id: e.id, nombre: e.nombre, enfoque: e.categoria, grupo: e.grupo }));
+  const { editar, guardada, sinturno, nueva, sugerida, turno, mes } = await searchParams;
   const opciones = rutinas.map((r) => ({ id: r.id, nombre: r.nombre, coachId: yo.id }));
   const enEdicion = editar ? rutinas.find((r) => r.id === editar) : null;
   // "Crear otra para este turno": parte de una copia de la que ya tiene, con el siguiente número.
   const base = enEdicion ?? (nueva ? rutinas.find((r) => r.id === nueva) : null);
   const delTurno = nueva && turno && mes ? calendario.meses.find((m) => m.mes === mes)?.turnos.find((t) => claveTurno(t.dia, t.franjaId) === turno) : null;
   const conMes = calendario.meses.find((m) => m.turnos.some((t) => !t.rutinaId));
-  const alFrente = Boolean(enEdicion || nueva);
+  const dia = DIAS_DE_FUERZA.find((d) => d.letra === sugerida);
+  const alFrente = Boolean(enEdicion || nueva || dia);
   const inicial: Rutina | null = base
     ? {
         nombre: enEdicion ? base.nombre : siguienteNombre(base.nombre, rutinas.map((r) => r.nombre)),
@@ -55,16 +59,24 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
           elementos: b.elementos.map((e) => ({ ejercicioId: e.ejercicioId, combinacion: e.combinacion, modalidad: e.modalidad as "individual", detalle: e.detalle })),
         })),
       }
-    : null;
+    : dia
+      ? {
+          nombre: siguienteNombre("Fuerza 0", rutinas.map((r) => r.nombre)),
+          descripcion: "",
+          bloques: [{ tipo: "calentamiento", minutos: 15, rounds: null, descripcion: "", elementos: [] }, bloqueDeFuerza(dia, disponibles)],
+        }
+      : null;
 
   const editor = (
     <Desplegable titulo={enEdicion ? `Editar: ${enEdicion.nombre}` : "Nueva rutina"} abierto={alFrente || rutinas.length === 0}>
       <p className="mb-3 text-sm text-texto-suave">
         {delTurno
           ? `Al guardarla queda en tu turno de cada ${NOMBRE_DIA[delTurno.dia].toLowerCase()} a las ${delTurno.inicio}.${base ? ` Es una copia de ${base.nombre}: cambia los ejercicios que quieras.` : ""}`
-          : "Lo que harás en un turno de 2 horas. Después la eliges en cada turno del calendario."}
+          : dia
+            ? `Parte del día ${dia.letra} sugerido: cambia lo que quieras y guárdala como tuya.`
+            : "Lo que harás en un turno de 2 horas. Después la eliges en cada turno del calendario."}
       </p>
-      <EditorRutina key={editar ?? `${nueva}-${turno}`} id={enEdicion?.id ?? null} inicial={inicial} ejercicios={disponibles} turno={delTurno && turno && mes ? { clave: turno, mes } : undefined} />
+      <EditorRutina key={editar ?? `${nueva}-${turno}-${sugerida}`} id={enEdicion?.id ?? null} inicial={inicial} ejercicios={disponibles} turno={delTurno && turno && mes ? { clave: turno, mes } : undefined} />
       {alFrente && (
         <Link href="/coach/rutinas" className="mt-3 inline-block text-sm">
           Cancelar
@@ -109,6 +121,8 @@ export default async function Rutinas({ searchParams }: { searchParams: Promise<
           </ul>
         </Desplegable>
       )}
+
+      {!alFrente && <RutinasSugeridas ejercicios={visibles} usar />}
 
       {!alFrente && editor}
     </>

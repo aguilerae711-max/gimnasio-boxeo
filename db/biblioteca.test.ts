@@ -15,6 +15,8 @@ import {
 } from "@/modules/biblioteca/application/Biblioteca";
 import { DIBUJOS } from "@/app/_ui/dibujos";
 import { CODIGOS_MUSCULO, esMusculo } from "@/modules/biblioteca/domain/Musculos";
+import { SUSTENTOS } from "@/modules/biblioteca/domain/Importancia";
+import { TABLAS_DE_NIVELES } from "@/modules/biblioteca/domain/NivelesDeFuerza";
 import { bloqueDeFuerza, DIAS_DE_FUERZA } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { claveTurno, type Rutina } from "@/modules/biblioteca/domain/Planes";
 import { BibliotecaPostgres, ConsultasBiblioteca } from "@/modules/biblioteca/infrastructure/BibliotecaPostgres";
@@ -101,6 +103,17 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect(lista.filter((e) => e.categoria === "fuerza" && e.musculos.length === 0).map((e) => e.nombre)).toEqual([]);
     expect(lista.flatMap((e) => e.musculos).filter((m) => !esMusculo(m))).toEqual([]);
     expect(CODIGOS_MUSCULO.filter((m) => !lista.some((e) => e.musculos.includes(m)))).toEqual([]);
+  });
+
+  it("cada básico dice su importancia con un sustento conocido, y cada tabla de niveles está en un ejercicio", async () => {
+    const lista = await consultas.ejercicios(GIMNASIO);
+    expect(lista.filter((e) => !e.importancia || !e.sustento || !Object.hasOwn(SUSTENTOS, e.sustento)).map((e) => e.nombre)).toEqual([]);
+    // Importancia alta o media solo con estudio; todo estudio citado se usa.
+    expect(lista.filter((e) => e.importancia! > 1 && e.sustento === "sin_estudio").map((e) => e.nombre)).toEqual([]);
+    expect(Object.keys(SUSTENTOS).filter((s) => !lista.some((e) => e.sustento === s))).toEqual([]);
+    expect(lista.flatMap((e) => e.tablaNiveles ?? []).sort()).toEqual(Object.keys(TABLAS_DE_NIVELES).sort());
+    // Las variantes de una familia están en el mismo grupo: si no, se verían separadas.
+    for (const [f, es] of Map.groupBy(lista.filter((e) => e.familia), (e) => e.familia)) expect(new Set(es.map((e) => `${e.categoria}/${e.grupo}`)).size, f!).toBe(1);
   });
 
   it("los días A, B y C encuentran todos sus ejercicios en la biblioteca", async () => {

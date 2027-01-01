@@ -1,4 +1,5 @@
-import { DIBUJO_POR_NOMBRE, type Cuadro, type Extra, type Huella } from "./dibujos";
+import { DIBUJO_POR_NOMBRE, MOVIMIENTO_FIGURA, MOVIMIENTO_PIES, type Cuadro, type Dibujo, type Extra, type Huella } from "./dibujos";
+import { caminoArriba, emparejar, emparejarEquipo } from "./movimiento";
 
 const ADELANTE = "#ff6b76";
 const ATRAS = "#e8b04b";
@@ -75,14 +76,157 @@ function Pisada({ h: [x, y, giro], color, antes }: { h: Huella; color: string; a
   );
 }
 
-/** Dibujo de un ejercicio; si no tiene, no ocupa lugar. */
+const SUAVE = "0.4 0 0.4 1";
+/** Va del inicio al final, se detiene un momento en cada uno y repite. `rapido`: sin detenerse. */
+const ritmo = (rapido: boolean) =>
+  rapido
+    ? { dur: "1.1s", keyTimes: "0;0.5;1", keySplines: Array(2).fill(SUAVE).join(";"), vaiven: <T,>(a: T, b: T) => [a, b, a].join(";") }
+    : { dur: "3.2s", keyTimes: "0;0.16;0.46;0.64;1", keySplines: Array(4).fill(SUAVE).join(";"), vaiven: <T,>(a: T, b: T) => [a, a, b, b, a].join(";") };
+
+/** La persona y su equipo, moviéndose entre dos momentos. null si no se pueden unir. */
+function figuraEnMovimiento(de: Cuadro, a: Cuadro, rapido: boolean) {
+  const trazos = emparejar(de, a);
+  if (!trazos) return null;
+  const { vaiven, ...tiempo } = ritmo(rapido);
+  const anima = (atributo: string, x: string | number, y: string | number) =>
+    x === y ? null : <animate key={atributo} attributeName={atributo} values={vaiven(x, y)} {...tiempo} calcMode="spline" repeatCount="indefinite" />;
+  const pares = emparejarEquipo(de.extras, a.extras);
+  const equipo = pares?.map(([x, y], i) => {
+    if (x.tipo === "linea" && y.tipo === "linea")
+      return (
+        <path key={i} d={x.d} fill="none" stroke={EQUIPO} strokeWidth={x.ancho} strokeLinecap="round" strokeDasharray={x.punteada ? "2 4" : undefined}>
+          {anima("d", x.d, y.d)}
+        </path>
+      );
+    // Discos, aros y cajas solo cambian de lugar.
+    if (!("x" in x) || !("x" in y)) return null;
+    return (
+      <g key={i}>
+        <Pieza e={x} />
+        {(x.x !== y.x || x.y !== y.y) && (
+          <animateTransform attributeName="transform" type="translate" values={vaiven("0 0", `${redondo(y.x - x.x)} ${redondo(y.y - x.y)}`)} {...tiempo} calcMode="spline" repeatCount="indefinite" />
+        )}
+      </g>
+    );
+  });
+  /** Lo que solo existe en un momento: el golpe del rival, o equipo distinto. */
+  const deUnMomento = [de, a].flatMap((c, k) => c.extras.filter((e) => (e.tipo === "flecha" ? e.rival : !pares)).map((e) => ({ e, k })));
+  const linea = (parte: "torso" | "cerca" | "lejos") =>
+    trazos
+      .filter((t) => t.parte === parte)
+      .map((t, i) => (
+        <polyline key={`${parte}${i}`} points={t.de} fill="none" stroke={parte === "lejos" ? LEJOS : CERCA} strokeWidth={parte === "torso" ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round">
+          {anima("points", t.de, t.a)}
+        </polyline>
+      ));
+  return (
+    <>
+      {linea("lejos")}
+      {linea("torso")}
+      <circle cx={de.cabeza[0]} cy={de.cabeza[1]} r="5.5" fill={CERCA}>
+        {anima("cx", de.cabeza[0], a.cabeza[0])}
+        {anima("cy", de.cabeza[1], a.cabeza[1])}
+      </circle>
+      {equipo}
+      {deUnMomento.map(({ e, k }, i) => (
+        <g key={`m${i}`} opacity={k ? 0 : 1}>
+          <Pieza e={e} />
+          {anima("opacity", k ? 0 : 1, k ? 1 : 0)}
+        </g>
+      ))}
+      {linea("cerca")}
+    </>
+  );
+}
+
+/** Una huella que recorre sus lugares. `turno`: cuál de los dos pies sale primero. */
+function PisadaEnMovimiento({ ruta, color, turno, regresa, rapido }: { ruta: Huella[]; color: string; turno: 0 | 1 | null; regresa: boolean; rapido: boolean }) {
+  const vuelta = regresa ? [...ruta, ...ruta.slice(0, -1).reverse()] : ruta;
+  const n = vuelta.length - 1;
+  // Cada paso ocupa su parte del tiempo; dentro de ella, primero un pie y luego el otro. Al final se queda un momento.
+  const fin = regresa || vuelta[0].join() === vuelta[n].join() ? 1 : 0.75;
+  const [sale, llega] = turno === null ? [0.25, 0.8] : turno === 0 ? [0.1, 0.5] : [0.5, 0.9];
+  const momentos: [number, Huella][] = [[0, vuelta[0]]];
+  for (let i = 0; i < n; i++) momentos.push([((i + sale) / n) * fin, vuelta[i]], [((i + llega) / n) * fin, vuelta[i + 1]]);
+  momentos.push([1, vuelta[n]]);
+  const tiempo = { dur: `${rapido ? 1.2 : Math.max(2.4, n * 1.1)}s`, keyTimes: momentos.map(([t]) => Math.round(t * 1000) / 1000).join(";"), repeatCount: "indefinite" };
+  return (
+    <g>
+      <animateTransform attributeName="transform" type="translate" values={momentos.map(([, h]) => `${redondo(h[0])} ${redondo(h[1])}`).join(";")} {...tiempo} />
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values={momentos.map(([, h]) => h[2]).join(";")} {...tiempo} />
+        <Pisada h={[0, 0, 0]} color={color} antes={false} />
+      </g>
+    </g>
+  );
+}
+
+/** El dibujo en movimiento; null si el ejercicio se sostiene y no hay nada que mover. */
+function enMovimiento(clave: string, d: Dibujo) {
+  if (d.vista === "figura") {
+    const propio = Object.hasOwn(MOVIMIENTO_FIGURA, clave) ? MOVIMIENTO_FIGURA[clave] : null;
+    const [de, a] = propio ? [propio.de, propio.a] : d.cuadros;
+    const persona = a && figuraEnMovimiento(de, a, propio ? Boolean(propio.rapido) : Boolean(d.alterna));
+    return persona ? (
+      <>
+        <line x1="0" y1="76" x2="62" y2="76" stroke="#3a3d46" strokeWidth="1.5" strokeLinecap="round" />
+        {persona}
+      </>
+    ) : null;
+  }
+  if (d.vista === "pies") {
+    const propio = Object.hasOwn(MOVIMIENTO_PIES, clave) ? MOVIMIENTO_PIES[clave] : null;
+    const { adelante, atras } = propio ?? d;
+    if (adelante.length < 2) return null;
+    const regresa = !propio && d.extras.some((e) => e.tipo === "flecha" && e.doble);
+    const turno = (k: 0 | 1) => (propio || !d.orden ? null : d.orden[k] === "1" ? 0 : 1);
+    return (
+      <>
+        {d.extras.map((e, i) => (
+          <Pieza key={i} e={e} />
+        ))}
+        {!propio && (
+          <>
+            <Pisada h={d.adelante[0]} color={ADELANTE} antes />
+            <Pisada h={d.atras[0]} color={ATRAS} antes />
+          </>
+        )}
+        <PisadaEnMovimiento ruta={adelante} color={ADELANTE} turno={turno(0)} regresa={regresa} rapido={Boolean(propio?.rapido)} />
+        <PisadaEnMovimiento ruta={atras} color={ATRAS} turno={turno(1)} regresa={regresa} rapido={Boolean(propio?.rapido)} />
+      </>
+    );
+  }
+  const flechas = d.extras.flatMap((e) => (e.tipo === "flecha" && !e.rival ? [e.d] : []));
+  if (!d.cuerpo || !flechas.length) return null;
+  return (
+    <>
+      {d.rival && <circle cx={d.rival[0]} cy={d.rival[1]} r="6" fill="none" stroke="#a3a8b3" strokeWidth="1.8" />}
+      {d.extras.map((e, i) => (
+        <Pieza key={i} e={e} />
+      ))}
+      <circle r="6" fill={CERCA}>
+        <animateMotion path={caminoArriba(d.cuerpo, flechas)} dur={`${clave === "cabeceo-cuerda" ? 6 : 2.8 * flechas.length}s`} repeatCount="indefinite" />
+      </circle>
+    </>
+  );
+}
+
+const MARCO = "h-32 w-auto rounded-xl bg-white/[0.03] p-1";
+
+/** Dibujo de un ejercicio, en movimiento si lo tiene; si no hay dibujo, no ocupa lugar. Quien pidió menos movimiento en su teléfono ve el quieto. */
 export function Ilustracion({ clave, nombre }: { clave: string | null | undefined; nombre: string }) {
   const d = DIBUJO_POR_NOMBRE(clave);
   if (!d) return null;
   const dos = d.vista === "figura" && d.cuadros.length > 1;
+  const movimiento = enMovimiento(clave!, d);
   return (
     <figure className="w-fit">
-      <svg viewBox={d.vista === "figura" ? (dos ? "-2 -10 132 94" : "-2 -10 66 94") : "0 0 80 84"} className="h-32 w-auto rounded-xl bg-white/[0.03] p-1" role="img" aria-label={`Dibujo de ${nombre}`}>
+      {movimiento && (
+        <svg viewBox={d.vista === "figura" ? "-2 -10 66 94" : "0 0 80 84"} className={`${MARCO} motion-reduce:hidden`} role="img" aria-label={`Dibujo de ${nombre}`}>
+          {movimiento}
+        </svg>
+      )}
+      <svg viewBox={d.vista === "figura" ? (dos ? "-2 -10 132 94" : "-2 -10 66 94") : "0 0 80 84"} className={movimiento ? `${MARCO} hidden motion-reduce:block` : MARCO} role="img" aria-label={`Dibujo de ${nombre}`}>
         {d.vista === "figura" && (
           <>
             <line x1="0" y1="76" x2={dos ? 128 : 62} y2="76" stroke="#3a3d46" strokeWidth="1.5" strokeLinecap="round" />

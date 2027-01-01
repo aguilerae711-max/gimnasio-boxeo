@@ -31,6 +31,15 @@ export function porGrupo<E extends { grupo: string | null }>(pilar: string, ejer
   return [...orden, null].map((grupo) => ({ grupo, ejercicios: ejercicios.filter((e) => conocido(e) === grupo) })).filter((g) => g.ejercicios.length > 0);
 }
 
+/** Dentro de un grupo, junta las variantes de un mismo ejercicio en un renglón; una familia de uno queda suelta. Lo más importante va primero. */
+export function porFamilia<E extends { nombre: string; familia: string | null; importancia: number | null }>(ejercicios: readonly E[]): { familia: string | null; ejercicios: E[] }[] {
+  const orden = (e: E) => e.importancia ?? 0;
+  const juntas = Map.groupBy(ejercicios, (e) => (e.familia ? `f:${e.familia}` : `e:${e.nombre}`));
+  return [...juntas.values()]
+    .map((es) => ({ familia: es.length > 1 ? es[0].familia : null, ejercicios: [...es].sort((a, b) => orden(b) - orden(a)) }))
+    .sort((a, b) => orden(b.ejercicios[0]) - orden(a.ejercicios[0]));
+}
+
 /** Para comparar nombres: minúsculas, sin acentos ni signos, espacios simples. "Gancho al Hígado!" → "gancho al higado". */
 export function normalizar(texto: string): string {
   return texto

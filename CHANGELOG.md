@@ -7,6 +7,22 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.30.0] - 2027-01-01 · Importancia con respaldo y Biblioteca más corta
+
+### Agregado
+
+- **Importancia en el boxeo** de cada ejercicio, con tres barras: alta, media o complemento. Al abrirlo dice qué encontró el estudio y enlaza a la publicación. Si no hay estudio en boxeo, también lo dice.
+- **Nivel por peso corporal** dentro de 13 ejercicios, separado en varonil y femenil, con su fuente.
+- **Rutinas sugeridas**, en Rutinas del coach y en Planes de trabajo: los días A, B y C con sus dibujos. El coach copia uno y lo cambia a su gusto.
+- **Dibujos en movimiento**: los ejercicios, la técnica de pies y los cabeceos se mueven como se hacen. Lo que se sostiene, como la plancha, queda quieto. También los ve el cliente en su rutina.
+
+### Cambiado
+
+- El plan de fuerza salió de Biblioteca; ahora son las rutinas sugeridas.
+- Los índices de fuerza usan niveles publicados, por rama, en lugar de la tabla general. En Biblioteca queda solo la calculadora.
+- Las variantes de un mismo ejercicio van juntas en un renglón y lo más importante aparece primero.
+- En el mono, el rojo sigue lo que dicen los estudios: piernas, cadera y tronco. Pecho y tríceps pasan a naranja.
+
 ## [0.29.0] - 2027-01-01 · Plan de fuerza, músculos e índices
 
 ### Agregado
