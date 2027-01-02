@@ -1,5 +1,5 @@
 import { GRUPOS, porFamilia, porGrupo, puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
-import { IMPORTANCIA } from "@/modules/biblioteca/domain/Importancia";
+import { IMPORTANCIA, nivelVisible } from "@/modules/biblioteca/domain/Importancia";
 import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
@@ -13,6 +13,8 @@ import { Mono } from "./Mono";
 
 const MANO: Record<string, string> = { adelante: "Mano de adelante", atras: "Mano de atrás", ambas: "Cualquier mano" };
 const COLOR_MANO: Record<string, string> = { adelante: "#ff6b76", atras: "#e8b04b", ambas: "#c9ccd3" };
+/** Golpes en línea recta; los demás van en curva. */
+const RECTOS = ["1", "2", "1c"];
 const selector = "min-h-12 rounded-xl border border-[#2a2d36] bg-[#23262e] px-3 text-base text-texto";
 
 /** Pilar y, si aplica, su grupo. */
@@ -62,26 +64,34 @@ export default async function Biblioteca() {
         <p className="mb-3 text-xs text-texto-suave">
           Numeración oficial del gimnasio, en guardia derecha. La c es golpe al cuerpo. Rojo: mano de adelante · ámbar: mano de atrás.
         </p>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {golpes.map((g) => (
-            <li key={g.codigo} className="flex gap-3 rounded-xl border border-borde p-3">
-              <IlustracionGolpe codigo={g.codigo} nombre={g.nombre} />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-titulos text-2xl font-extrabold leading-none">{g.codigo}</span>
-                  <span className="font-semibold">{g.nombre}</span>
-                </p>
-                <p className="mt-0.5 text-xs">
-                  <span className="font-semibold" style={{ color: COLOR_MANO[g.mano] }}>
-                    {MANO[g.mano]}
-                  </span>
-                  {g.alias.length > 0 && <span className="text-texto-suave"> · {g.alias.join(", ")}</span>}
-                </p>
-                <p className="mt-1 text-sm leading-snug text-[#c9ccd3]">{g.descripcion}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {[
+          { tipo: "Rectos", lista: golpes.filter((g) => RECTOS.includes(g.codigo)) },
+          { tipo: "Curvos", lista: golpes.filter((g) => !RECTOS.includes(g.codigo)) },
+        ].map(({ tipo, lista }) => (
+          <section key={tipo} className="mt-5 first-of-type:mt-0">
+            <h3 className="mb-2 flex items-center gap-3 text-xs font-semibold text-texto-suave after:h-px after:flex-1 after:bg-borde">{tipo}</h3>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {lista.map((g) => (
+                <li key={g.codigo} className="flex gap-3 rounded-xl border border-borde p-3">
+                  <IlustracionGolpe codigo={g.codigo} nombre={g.nombre} />
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-titulos text-2xl font-extrabold leading-none">{g.codigo}</span>
+                      <span className="font-semibold">{g.nombre}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs">
+                      <span className="font-semibold" style={{ color: COLOR_MANO[g.mano] }}>
+                        {MANO[g.mano]}
+                      </span>
+                      {g.alias.length > 0 && <span className="text-texto-suave"> · {g.alias.join(", ")}</span>}
+                    </p>
+                    <p className="mt-1 text-sm leading-snug text-[#c9ccd3]">{g.descripcion}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </Desplegable>
 
       <Desplegable titulo="Ejercicios" cuenta={visibles.length}>
@@ -99,6 +109,9 @@ export default async function Biblioteca() {
               <Barras nivel={n} /> {IMPORTANCIA[n].toLowerCase()}
             </li>
           ))}
+          <li className="flex items-center gap-1.5">
+            <Barras nivel={0} /> sin estudios
+          </li>
         </ul>
         {categorias.map((c) => {
           const propios = visibles.filter((e) => e.categoria === c.codigo);
@@ -127,7 +140,7 @@ export default async function Biblioteca() {
                                   <span className="font-semibold">{f.familia}</span>
                                   <span className="ml-2 text-xs text-texto-suave">{f.ejercicios.length} variantes</span>
                                 </span>
-                                <Barras nivel={f.ejercicios[0].importancia} />
+                                <Barras nivel={nivelVisible(f.ejercicios[0])} />
                               </summary>
                               {f.ejercicios.map((e) => (
                                 <Ficha key={e.id} e={e} suelta={false} />

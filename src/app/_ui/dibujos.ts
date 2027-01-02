@@ -64,6 +64,22 @@ const arribaDelTorso = (manos: [number, number]): Cuadro =>
   f([40, 54], "26,56 54,56", [`27,55 ${manos[0] - 8},${manos[1] + 3} ${manos[0]},${manos[1]}`, `53,55 ${manos[0] + 8},${manos[1] + 3} ${manos[0]},${manos[1]}`], [], linea(`M2 ${manos[1]} L${manos[0]} ${manos[1]}`, 1.5), linea("M2 8 L2 66", 2.5));
 const COSTAL: Extra[] = [linea("M54 0 L54 12"), caja(47, 12, 14, 42)];
 const MANCUERNA = 3.5;
+const SUBIDA = linea("M0 76 L62 56", 2);
+/** Piernas y brazos alternan: lo que hace un lado en un momento lo hace el otro en el siguiente. */
+const PEDALEA = (otra: boolean): Cuadro => {
+  const [abajo, arriba] = ["24,40 40,48 34,67 39,67", "24,40 39,45 28,57 33,57"];
+  const brazos = "36,24 40,32 47,32";
+  return f([40, 14], "37,22 24,40", [otra ? arriba : abajo, brazos], [otra ? abajo : arriba, brazos], aro(30, 62, 5), aro(52, 65, 9), linea("M22 43 L30 62 L52 65 L47 32", 2.5));
+};
+const BRAZOS_EN_BICI = (otra: boolean): Cuadro => {
+  const [alto, bajo] = ["20,31 32,38 46,28", "20,31 32,43 46,40"];
+  return f([22, 20], "20,28 16,50", ["16,50 33,52 33,70 39,70", otra ? bajo : alto], [otra ? alto : bajo], caja(7, 53, 16, 21), aro(46, 34, 7), linea("M46 41 L46 74", 2.5));
+};
+const ONDAS = (otra: boolean): Cuadro => {
+  const [alto, bajo] = ["28,29 34,36 42,28", "28,29 33,41 41,44"];
+  const [sube, baja] = ["M42 28 C 48 12, 52 62, 62 72", "M41 44 C 47 74, 51 34, 62 74"];
+  return f([31, 18], "28,26 22,46", ["22,46 36,56 32,73 38,73", otra ? bajo : alto], ["22,46 31,58 24,73 30,73", otra ? alto : bajo], linea(otra ? baja : sube, 2.5), linea(otra ? sube : baja, 2.5));
+};
 
 // ── Huellas: guardia derecha, el rival está arriba ──
 const F0: Huella = [32, 42, 15];
@@ -266,7 +282,28 @@ export const DIBUJOS: Record<string, Dibujo> = {
   "cabeceo-u": arriba([golpeRival("M66 26 C 52 22, 30 22, 14 28"), flecha("M22 36 C 22 68, 58 68, 58 39")], "Visto de frente: pasa por debajo", [[22, 28], [58, 28]]),
   "cabeceo-cuerda": arriba([linea("M40 6 L40 76", 2), flecha("M26 70 C 26 60, 54 62, 54 52 C 54 42, 26 44, 26 34 C 26 24, 54 26, 54 14")], "Desde arriba: de un lado al otro de la cuerda", [[26, 74]]),
 
+  // Velocidad y resistencia de otras disciplinas
+  bici: figura([PEDALEA(false), PEDALEA(true)], undefined, true),
+  "bici-brazos": figura([BRAZOS_EN_BICI(false), BRAZOS_EN_BICI(true)], undefined, true),
+  "cuerdas-batalla": figura([ONDAS(false), ONDAS(true)], undefined, true),
+  subida: figura([
+    f([35, 10], "33,18 28,40", ["28,40 41,46 37,58 42,57", "32,21 24,29 31,35"], ["28,40 23,55 10,61 8,67", "32,21 40,29 46,22"], SUBIDA),
+    f([35, 11], "33,19 28,41", ["28,41 25,56 13,63 11,68", "32,22 40,29 46,23"], ["28,41 40,49 38,63 44,61", "32,22 23,30 29,36"], SUBIDA),
+  ], undefined, true),
+  "respira-resistencia": figura([dePie("30,23 39,26 38,16", linea("M36 14 L45 14", 4), flecha("M60 14 L50 14"))], "Jala el aire contra la resistencia"),
+  "balon-frente": figura([
+    f([28, 14], "27,22 24,44", ["24,44 33,58 33,73 39,73", "28,25 33,33 37,26"], ["24,44 17,59 10,72 15,73", "28,25 32,35 37,28"], disco(41, 26, 5)),
+    f([32, 14], "30,22 25,44", ["25,44 34,58 33,73 39,73", "30,25 39,26 47,24"], ["25,44 17,59 10,72 15,73", "30,25 38,28 47,26"], disco(56, 24, 5)),
+  ]),
+  "balon-giro": figura([
+    f([26, 16], "25,24 23,46", ["23,46 33,59 33,73 39,73", "26,27 25,36 19,42"], ["23,46 16,60 10,72 15,73", "25,27 22,36 18,42"], disco(13, 44, 5)),
+    f([32, 14], "30,22 25,44", ["25,44 34,58 33,73 39,73", "30,25 39,27 47,26"], ["25,44 17,59 10,72 15,73", "30,25 38,29 47,28"], disco(56, 27, 5)),
+  ]),
+
   // Pies rápidos
+  desplazamiento: pies([F0], [R0], undefined, "Al frente, atrás y a los lados, sin cruzar los pies", flecha("M12 64 L12 22", true), flecha("M24 78 L64 78", true)),
+  hexagono: pies([[35, 42, 0]], [[45, 42, 0]], undefined, "Fuera y dentro por cada lado", linea("M40 22 L58 32 L58 52 L40 62 L22 52 L22 32 Z", 1.5)),
+  "escalera-reaccion": pies([[28, 66, 0], [28, 46, 0], [28, 26, 0]], [[44, 66, 0], [44, 46, 0], [44, 26, 0]], undefined, "Atrapa la pelota sin perder el paso", linea("M18 6 L18 76"), linea("M54 6 L54 76"), linea("M18 16 L54 16"), linea("M18 36 L54 36"), linea("M18 56 L54 56"), linea("M18 76 L54 76"), aro(70, 12, 4), flecha("M69 20 L60 32")),
   "pies-libre": pies([[32, 38, 15]], [[48, 54, 45]], undefined, "A los cuatro lados", flecha("M40 26 L40 10"), flecha("M40 66 L40 78"), flecha("M22 46 L8 46"), flecha("M60 46 L74 46")),
   escalera: pies([[32, 66, 0], [32, 46, 0], [32, 26, 0]], [[48, 66, 0], [48, 46, 0], [48, 26, 0]], undefined, "Los dos pies en cada cuadro", linea("M22 6 L22 76"), linea("M58 6 L58 76"), linea("M22 16 L58 16"), linea("M22 36 L58 36"), linea("M22 56 L58 56"), linea("M22 76 L58 76")),
   shuffle: pies([[16, 40, 0], [44, 40, 0]], [[34, 40, 0], [62, 40, 0]], undefined, "Desliza de lado, sin juntar los pies", flecha("M16 60 L64 60", true)),
@@ -349,18 +386,22 @@ export const MOVIMIENTO_FIGURA: Record<string, { de: Cuadro; a: Cuadro; rapido?:
 };
 
 /** Recorrido de los pies cuando no basta con ir de la primera huella a la última. */
-export const MOVIMIENTO_PIES: Record<string, { adelante: Huella[]; atras: Huella[]; rapido?: boolean }> = (() => {
+export const MOVIMIENTO_PIES: Record<string, { adelante: Huella[]; atras: Huella[]; segundos?: number }> = (() => {
   const A: Huella = [32, 38, 15];
   const B: Huella = [48, 54, 45];
   const libre = ([[0, 0], [0, -14], [0, 0], [0, 14], [0, 0], [-14, 0], [0, 0], [14, 0], [0, 0]] as const).map((m) => m);
   const V1: Huella = [34, 60, 0];
   const V2: Huella = [46, 66, 20];
   const enV = ([[0, 0], [-18, -28], [0, 0], [18, -28], [0, 0]] as const).map((m) => m);
+  const lados = ([[0, 0], [0, -14], [0, 0], [0, 10], [0, 0], [14, 0], [0, 0], [-10, 0], [0, 0]] as const).map((m) => m);
+  const hexagono = ([[0, -26], [24, -13], [24, 13], [0, 26], [-24, 13], [-24, -13]] as const).flatMap((m) => [[0, 0] as const, m]).concat([[0, 0]]);
   const [p, q] = paralelos;
   return {
     "pies-libre": { adelante: libre.map(([x, y]) => mover(A, x, y)), atras: libre.map(([x, y]) => mover(B, x, y)) },
-    toques: { adelante: [p, mover(p, 0, -5), p, p, p], atras: [q, q, q, mover(q, 0, -5), q], rapido: true },
-    pendulo: { adelante: [F0, mover(F0, 0, -6), F0], atras: [R0, mover(R0, 0, -6), R0], rapido: true },
+    desplazamiento: { adelante: lados.map(([x, y]) => mover(F0, x, y)), atras: lados.map(([x, y]) => mover(R0, x, y)), segundos: 6 },
+    hexagono: { adelante: hexagono.map(([x, y]) => mover([35, 42, 0], x, y)), atras: hexagono.map(([x, y]) => mover([45, 42, 0], x, y)), segundos: 7 },
+    toques: { adelante: [p, mover(p, 0, -5), p, p, p], atras: [q, q, q, mover(q, 0, -5), q], segundos: 1.2 },
+    pendulo: { adelante: [F0, mover(F0, 0, -6), F0], atras: [R0, mover(R0, 0, -6), R0], segundos: 1.2 },
     "paso-v": { adelante: enV.map(([x, y]) => mover(V1, x, y)), atras: enV.map(([x, y]) => mover(V2, x, y)) },
   };
 })();

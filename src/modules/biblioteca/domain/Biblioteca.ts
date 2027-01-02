@@ -1,10 +1,11 @@
 import { ErrorDeDominio } from "@/shared/domain/ErrorDeDominio";
+import { nivelVisible } from "./Importancia";
 
 /** Segundo nivel de la biblioteca: los grupos de cada pilar, en el orden en que se muestran. */
 export const GRUPOS: Record<string, readonly string[]> = {
   fuerza: ["Potencia", "Barra de dominadas", "Piernas y cadera", "Barra y mancuernas", "Peso corporal", "Abdomen", "Isométricos", "Golpeo"],
   velocidad: ["Pies rápidos", "Manos rápidas"],
-  resistencia: ["Golpeo", "Peso corporal", "Isométricos"],
+  resistencia: ["Golpeo", "Peso corporal", "Otras disciplinas", "Isométricos"],
   estrategia: [
     "Técnica · Pasos",
     "Técnica · Pivoteos",
@@ -32,8 +33,8 @@ export function porGrupo<E extends { grupo: string | null }>(pilar: string, ejer
 }
 
 /** Dentro de un grupo, junta las variantes de un mismo ejercicio en un renglón; una familia de uno queda suelta. Lo más importante va primero. */
-export function porFamilia<E extends { nombre: string; familia: string | null; importancia: number | null }>(ejercicios: readonly E[]): { familia: string | null; ejercicios: E[] }[] {
-  const orden = (e: E) => e.importancia ?? 0;
+export function porFamilia<E extends { nombre: string; familia: string | null; importancia: number | null; sustento: string | null }>(ejercicios: readonly E[]): { familia: string | null; ejercicios: E[] }[] {
+  const orden = (e: E) => nivelVisible(e) ?? 0;
   const juntas = Map.groupBy(ejercicios, (e) => (e.familia ? `f:${e.familia}` : `e:${e.nombre}`));
   return [...juntas.values()]
     .map((es) => ({ familia: es.length > 1 ? es[0].familia : null, ejercicios: [...es].sort((a, b) => orden(b) - orden(a)) }))

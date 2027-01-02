@@ -7,6 +7,19 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.31.0] - 2027-01-01 · Golpes en movimiento, más velocidad y resistencia
+
+### Agregado
+
+- **Golpes en movimiento** en Biblioteca: cada golpe sale de la guardia, llega y regresa. Van separados en rectos y curvos.
+- **Velocidad**: 7 ejercicios nuevos de pies y manos, como desplazamientos por intervalos, escalera con reacción y lanzamientos de balón.
+- **Resistencia**: grupo nuevo "Otras disciplinas", con 6 ejercicios de ciclismo, atletismo, judo, taekwondo y lucha, cada uno con su estudio.
+
+### Cambiado
+
+- Donde no hay estudio, solo dice "Sin estudios de respaldo" y las barras quedan vacías.
+- Sombra con mancuernas, sprints en costal, carrera por intervalos y escalera de agilidad tienen mejor respaldo.
+
 ## [0.30.0] - 2027-01-01 · Importancia con respaldo y Biblioteca más corta
 
 ### Agregado

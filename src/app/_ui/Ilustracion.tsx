@@ -140,7 +140,7 @@ function figuraEnMovimiento(de: Cuadro, a: Cuadro, rapido: boolean) {
 }
 
 /** Una huella que recorre sus lugares. `turno`: cuál de los dos pies sale primero. */
-function PisadaEnMovimiento({ ruta, color, turno, regresa, rapido }: { ruta: Huella[]; color: string; turno: 0 | 1 | null; regresa: boolean; rapido: boolean }) {
+function PisadaEnMovimiento({ ruta, color, turno, regresa, segundos }: { ruta: Huella[]; color: string; turno: 0 | 1 | null; regresa: boolean; segundos?: number }) {
   const vuelta = regresa ? [...ruta, ...ruta.slice(0, -1).reverse()] : ruta;
   const n = vuelta.length - 1;
   // Cada paso ocupa su parte del tiempo; dentro de ella, primero un pie y luego el otro. Al final se queda un momento.
@@ -149,7 +149,7 @@ function PisadaEnMovimiento({ ruta, color, turno, regresa, rapido }: { ruta: Hue
   const momentos: [number, Huella][] = [[0, vuelta[0]]];
   for (let i = 0; i < n; i++) momentos.push([((i + sale) / n) * fin, vuelta[i]], [((i + llega) / n) * fin, vuelta[i + 1]]);
   momentos.push([1, vuelta[n]]);
-  const tiempo = { dur: `${rapido ? 1.2 : Math.max(2.4, n * 1.1)}s`, keyTimes: momentos.map(([t]) => Math.round(t * 1000) / 1000).join(";"), repeatCount: "indefinite" };
+  const tiempo = { dur: `${segundos ?? Math.max(2.4, n * 1.1)}s`, keyTimes: momentos.map(([t]) => Math.round(t * 1000) / 1000).join(";"), repeatCount: "indefinite" };
   return (
     <g>
       <animateTransform attributeName="transform" type="translate" values={momentos.map(([, h]) => `${redondo(h[0])} ${redondo(h[1])}`).join(";")} {...tiempo} />
@@ -191,8 +191,8 @@ function enMovimiento(clave: string, d: Dibujo) {
             <Pisada h={d.atras[0]} color={ATRAS} antes />
           </>
         )}
-        <PisadaEnMovimiento ruta={adelante} color={ADELANTE} turno={turno(0)} regresa={regresa} rapido={Boolean(propio?.rapido)} />
-        <PisadaEnMovimiento ruta={atras} color={ATRAS} turno={turno(1)} regresa={regresa} rapido={Boolean(propio?.rapido)} />
+        <PisadaEnMovimiento ruta={adelante} color={ADELANTE} turno={turno(0)} regresa={regresa} segundos={propio?.segundos} />
+        <PisadaEnMovimiento ruta={atras} color={ATRAS} turno={turno(1)} regresa={regresa} segundos={propio?.segundos} />
       </>
     );
   }
