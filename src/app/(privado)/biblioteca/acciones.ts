@@ -92,6 +92,17 @@ export async function guardarRutina(_: EstadoFormulario, datos: FormData): Promi
   redirect(destino);
 }
 
+export async function quitarRutina(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const { sesion, c } = await casos("plan.enviar");
+  try {
+    await c.quitarRutina.ejecutar(sesion, texto(datos, "id"));
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  refrescar();
+  return { ok: "Rutina quitada." };
+}
+
 export async function guardarEquipo(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const { sesion, c } = await casos("biblioteca.formalizar");
   try {

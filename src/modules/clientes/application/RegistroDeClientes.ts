@@ -30,6 +30,8 @@ export interface DatosRegistro {
   autorizaTutor?: boolean;
   /** Quiere hacer sparring y acepta sus reglas; el permiso se firma después con su coach. */
   quiereSparring?: boolean;
+  /** Horario en que va a entrenar; obligatorio si su coach ya tiene turnos. */
+  franjaId?: string | null;
   /** Para su división de peso. Peso y estatura son opcionales y pueden ser aproximados. */
   sexo: Sexo | "";
   pesoKg?: number | null;
@@ -74,6 +76,9 @@ export class RegistrarCliente {
     if (!coach) {
       throw new ErrorDeDominio("invitacion_invalida", "La invitación no es válida. Pide el enlace a tu coach.");
     }
+    const horarios = await this.clientes.horariosDeCoach(coach.gimnasioId, coach.coachId);
+    const franjaId = horarios.find((h) => h.franjaId === datos.franjaId)?.franjaId ?? null;
+    if (horarios.length > 0 && !franjaId) throw new ErrorDeDominio("horario", "Elige a qué hora vas a entrenar.");
     if (await this.clientes.correoEnUso(correo)) {
       throw new ErrorDeDominio("correo_en_uso", "Ya hay una cuenta con ese correo. Entra con tu contraseña.");
     }
@@ -82,6 +87,7 @@ export class RegistrarCliente {
       clienteId: this.ids.nuevo(),
       gimnasioId: coach.gimnasioId,
       coachId: coach.coachId,
+      franjaId,
       nombre,
       correo,
       telefono,

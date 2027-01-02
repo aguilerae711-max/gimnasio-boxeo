@@ -7,6 +7,25 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.36.0] - 2027-01-01 · Campana, turno en curso y nivel de las rutinas
+
+### Agregado
+
+- **Campana de box** en Hoy del coach: una campanada empieza, tres terminan y las tablillas avisan los últimos 10 segundos. Va **con el programa** del turno según la hora, o **libre**.
+- El cliente **elige su horario al registrarse**. Quien ya estaba y no tiene, lo elige al entrar.
+- **Nivel de cada rutina**: suma las barras de sus ejercicios por pilar, hasta 12. Lo ve el coach al armarla.
+- **Copiar y cambiar** y **Quitar** una rutina (si no está en ningún turno).
+- Pestaña **Clientes** para el coach: por vencer, sus clientes, sparring e invitación.
+
+### Cambiado
+
+- Hoy del coach muestra solo el turno que corre: qué deberían estar haciendo y quiénes deberían estar.
+- Rutinas explica para qué sirven y cómo intercalarlas. El calendario del mes pasó a **Mi plan**.
+
+### Corregido
+
+- Se quitó la rutina «Fuerza lunes» de Mike; sus turnos pasan a «Fuerza 1».
+
 ## [0.35.0] - 2027-01-01 · Estaciones cuando el equipo no alcanza
 
 ### Agregado

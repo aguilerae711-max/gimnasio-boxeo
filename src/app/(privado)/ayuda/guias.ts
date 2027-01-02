@@ -95,7 +95,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Permisos de sparring",
         pasos: [
-          "En Hoy → Sparring ves quién tiene permiso, quién lo pidió y le falta firmar, y quién no lo tiene.",
+          "En Clientes → Sparring ves quién tiene permiso, quién lo pidió y le falta firmar, y quién no lo tiene.",
           "Haz firmar el permiso en papel (si es menor de edad, lo firma su madre, padre o tutor), toca su nombre y sube la foto.",
           "Entrega el papel en la administración: ahí marcan que lo recibieron.",
         ],
@@ -115,6 +115,8 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En cada bloque agrega ejercicios de la biblioteca; salen por grupo. En velocidad están los movimientos básicos de pies; en estrategia, la técnica: pasos, pivoteos, cabeceos, bloqueos y contragolpe, donde se cuida la calidad y luego la velocidad.",
           "Junto a cada ejercicio anota cuánto: 3 × 8 o 3 × 30 s. El peso lo decides tú con cada cliente.",
           "La rutina no puede pasar de 120 minutos; la app te dice cuánto llevas.",
+          "El nivel suma las barras de tus ejercicios: hasta 3 por pilar, 12 en total. Mezclar los cuatro pilares la hace completa; una enfocada también sirve si la intercalas con otras.",
+          "Ponle un nombre claro, como Fuerza 1. Con Copiar y cambiar haces la siguiente sin empezar de cero.",
         ],
       },
       {
@@ -123,8 +125,8 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En Mi plan elige una rutina para cada uno de tus turnos y toca Enviar a la administración.",
           "Si te piden cambios, verás el comentario; corrige y vuelve a enviar. Mientras tanto sigue vigente tu plan aprobado anterior.",
           "Si tu plan es fijo, desde el día 25 te preguntamos si lo mantienes: un toque y el mes siguiente queda aprobado.",
-          "En Rutinas está tu calendario del mes con tus horarios: toca un día y ves, hora por hora, la rutina y qué clientes tienes.",
-          "Si te dan un turno nuevo, en Rutinas aparece Turnos sin rutina: elige una de las que ya tienes y guarda.",
+          "En Mi plan está tu calendario del mes con tus horarios: toca un día y ves, hora por hora, la rutina y qué clientes tienes.",
+          "Si te dan un turno nuevo, en Mi plan aparece Turnos sin rutina: elige una de las que ya tienes y guarda.",
           "Para cambiar la de un turno, tócalo en el calendario y usa Cambiar rutina de este turno. Con Crear otra partes de una copia, por ejemplo Fuerza 2, y solo cambias los ejercicios.",
         ],
       },
@@ -154,13 +156,13 @@ export const AYUDA: SeccionDeAyuda[] = [
         ],
       },
       {
-        titulo: "Usar el cronómetro",
+        titulo: "Tu turno y la campana",
         pasos: [
-          "En Hoy, toca Cronómetro en tu turno. Si el turno tiene rutina, la lleva parte por parte; si no, eliges los rounds.",
-          "Suena al empezar, 10 segundos antes de acabar y al descansar. Al terminar una parte espera a que toques Sigue.",
-          "Puedes saltar o abrir otra parte en pausa. Si van tarde, Ajustar recorta lo que falta para salir a la hora.",
-          "Si una parte usa equipo que no alcanza, como la barra, reparte al grupo en estaciones: di cuántos son y haz los equipos. Si prefieres otra cosa, elige Todos juntos.",
-          "Quien llega tarde calienta con la cuerda; toca + y te dice a qué equipo entra.",
+          "Hoy muestra solo el turno que corre: qué deberían estar haciendo a esa hora y quiénes deberían estar.",
+          "Con el programa, la campana sigue tu rutina según la hora. Tócala una vez para que suene.",
+          "Libre: eliges rounds, trabajo y descanso, y corre cuando tú la tocas.",
+          "Una campanada empieza, tres terminan y las tablillas avisan los últimos 10 segundos.",
+          "Si una parte usa equipo que no alcanza, como la barra, salen las estaciones y los equipos. Di cuántos son; si alguien llega tarde, toca + y te dice a qué equipo entra.",
         ],
       },
       {
@@ -170,7 +172,7 @@ export const AYUDA: SeccionDeAyuda[] = [
       {
         titulo: "Invitar a un cliente",
         pasos: [
-          "Entra a Hoy y abre Invitar a un cliente.",
+          "Entra a Clientes y abre Invitar a un cliente.",
           "En Tu invitación, toca WhatsApp (o Copiar) y mándala.",
           "Cuando se registre, aparece en tu lista como “por aprobar” hasta que la administración lo apruebe.",
         ],

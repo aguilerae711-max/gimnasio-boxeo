@@ -55,6 +55,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
       titulo: "Doy clases",
       opciones: [
         { texto: "Hoy", paginas: [{ href: "/coach", texto: "Hoy" }] },
+        { texto: "Clientes", paginas: [{ href: "/coach/clientes", texto: "Clientes" }] },
         {
           texto: "Entrenamiento",
           paginas: [

@@ -34,6 +34,7 @@ describe("Horario", () => {
     expect(horario.diasDe("mike", "f18")).toEqual([1, 3]);
     expect(listaDeDias(horario.diasDe("mike", "f18"))).toBe("Lunes y Miércoles");
     expect(listaDeDias([1, 3, 5])).toBe("Lunes, Miércoles y Viernes");
+    expect(listaDeDias([1, 2, 3, 4, 5])).toBe("Lunes a Viernes");
   });
 });
 

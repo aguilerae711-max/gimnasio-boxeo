@@ -44,6 +44,19 @@ export async function guardarPerfilCliente(_: EstadoFormulario, datos: FormData)
   return { ok: "Perfil guardado." };
 }
 
+export async function elegirHorario(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion();
+  const operacion = casosDeOperacion(sesion.permisos, sesion.zonaHoraria);
+  try {
+    const yo = await operacion.consultas.clienteDelUsuario(sesion.gimnasioId, sesion.usuarioId);
+    await operacion.elegirHorario.ejecutar(sesion, yo?.clienteId ?? "", String(datos.get("franja") ?? ""));
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  ["/cliente", "/coach", "/coach/clientes", "/coach/plan", "/admin"].forEach((r) => revalidatePath(r));
+  return { ok: "Listo." };
+}
+
 export async function aceptarPrivacidad(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const sesion = await requerirSesion();
   if (datos.get("privacidad") !== "si") return { error: "Marca la casilla para aceptar el aviso." };

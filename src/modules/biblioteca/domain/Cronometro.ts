@@ -1,4 +1,4 @@
-/** Cronómetro del coach: por rounds o siguiendo su rutina, parte por parte. */
+/** Campana del coach: libre por rounds, o junto con el programa del turno según la hora. */
 export interface Paso {
   tipo: "trabajo" | "descanso";
   segundos: number;
@@ -38,22 +38,21 @@ export function pasoEn(pasos: readonly Paso[], transcurrido: number): { indice: 
   return null;
 }
 
-/**
- * Si empezaron tarde o una parte se alargó, recorta por igual lo que falta para terminar a la hora.
- * Nada desaparece: cada parte conserva al menos 1 round o 2 minutos. Nunca alarga.
- */
-export function ajustar<P extends ParteDeRutina>(faltan: readonly P[], minutosDisponibles: number, pasosDe: (p: P) => readonly Paso[]): P[] {
-  const minutosDe = (p: P) => duracion(pasosDe(p)) / 60;
-  const total = faltan.reduce((s, p) => s + minutosDe(p), 0);
-  if (total <= minutosDisponibles) return [...faltan];
-  const factor = Math.max(0, minutosDisponibles) / total;
-  return faltan.map((p) => {
-    if (p.rounds) {
-      const rounds = Math.max(1, Math.floor(p.rounds * factor));
-      return { ...p, rounds, minutos: Math.ceil(minutosDe({ ...p, rounds })) };
-    }
-    return { ...p, minutos: Math.min(p.minutos, Math.max(2, Math.floor(p.minutos * factor))) };
-  });
+/** En qué parte de la rutina va el turno según la hora; null antes de empezar, al terminar la rutina o al acabar el turno. */
+export function parteEnPrograma(partes: readonly { minutos: number }[], turno: { inicio: number; fin: number }, segundoDelDia: number): { indice: number; van: number; quedan: number } | null {
+  let desde = turno.inicio;
+  for (let indice = 0; indice < partes.length; indice++) {
+    const hasta = Math.min(turno.fin, desde + partes[indice].minutos * 60);
+    if (segundoDelDia >= desde && segundoDelDia < hasta) return { indice, van: segundoDelDia - desde, quedan: hasta - segundoDelDia };
+    desde = hasta;
+  }
+  return null;
+}
+
+/** Segundos desde la medianoche en la zona del gimnasio. */
+export function segundoDelDia(zonaHoraria: string, ms: number): number {
+  const [h, m, s] = new Intl.DateTimeFormat("en-GB", { timeZone: zonaHoraria, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(ms).split(":").map(Number);
+  return h * 3600 + m * 60 + s + (ms % 1000) / 1000;
 }
 
 export const reloj = (segundos: number) => {

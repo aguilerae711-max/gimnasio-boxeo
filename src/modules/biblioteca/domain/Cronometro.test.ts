@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, duracion, pasoEn, pasosDeParte, pasosDeRounds, reloj } from "./Cronometro";
+import { duracion, parteEnPrograma, pasoEn, pasosDeParte, pasosDeRounds, reloj, segundoDelDia } from "./Cronometro";
 
 const ritmo = { trabajo: 180, descanso: 60 };
 
@@ -22,14 +22,19 @@ describe("cronómetro", () => {
     expect(duracion(pasosDeParte({ minutos: 20, rounds: null }, ritmo))).toBe(1200);
   });
 
-  it("al ajustar cabe en el tiempo que queda, sin quitar partes ni alargar", () => {
-    const partes = [{ minutos: 40, rounds: null }, { minutos: 24, rounds: 6 }, { minutos: 10, rounds: null }];
-    const pasos = (p: { minutos: number; rounds: number | null }) => pasosDeParte(p, ritmo);
-    const corto = ajustar(partes, 45, pasos);
-    expect(corto).toHaveLength(3);
-    expect(corto.reduce((s, p) => s + duracion(pasosDeParte(p, ritmo)) / 60, 0)).toBeLessThanOrEqual(45);
-    expect(corto[1].rounds).toBeGreaterThanOrEqual(1);
-    expect(ajustar(partes, 120, pasos)).toEqual(partes);
+  it("dice en qué parte va el programa a cada hora y nunca pasa del fin del turno", () => {
+    const partes = [{ minutos: 20 }, { minutos: 40 }, { minutos: 90 }];
+    const turno = { inicio: 8 * 3600, fin: 10 * 3600 };
+    expect(parteEnPrograma(partes, turno, 8 * 3600 - 1)).toBeNull();
+    expect(parteEnPrograma(partes, turno, 8 * 3600)).toEqual({ indice: 0, van: 0, quedan: 1200 });
+    expect(parteEnPrograma(partes, turno, 8 * 3600 + 1200)).toEqual({ indice: 1, van: 0, quedan: 2400 });
+    expect(parteEnPrograma(partes, turno, 10 * 3600 - 5)).toEqual({ indice: 2, van: 3595, quedan: 5 });
+    expect(parteEnPrograma(partes, turno, 10 * 3600)).toBeNull();
+    expect(parteEnPrograma(partes.slice(0, 1), turno, 9 * 3600)).toBeNull();
+  });
+
+  it("lee la hora del gimnasio, no la del teléfono", () => {
+    expect(segundoDelDia("America/Ciudad_Juarez", Date.UTC(2027, 0, 1, 15, 30, 5))).toBe(8 * 3600 + 30 * 60 + 5);
   });
 
   it("escribe el tiempo como en el ring", () => {

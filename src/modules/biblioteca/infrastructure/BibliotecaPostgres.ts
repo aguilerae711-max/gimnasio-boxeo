@@ -147,6 +147,17 @@ export class BibliotecaPostgres implements RepositorioBiblioteca {
       SELECT id, nombre FROM rutina WHERE gimnasio_id = ${gimnasioId} AND coach_id = ${coachId} AND NOT archivada ORDER BY nombre`);
   }
 
+  async archivarRutina(gimnasioId: string, coachId: string, rutinaId: string, mes: string) {
+    const filas = await enGimnasio(this.sql, gimnasioId, (tx) => tx`
+      UPDATE rutina SET archivada = true, cambiada_en = now()
+      WHERE id = ${rutinaId} AND coach_id = ${coachId} AND gimnasio_id = ${gimnasioId} AND NOT archivada AND NOT EXISTS (
+        SELECT 1 FROM plan_turno pt JOIN plan_trabajo p ON p.id = pt.plan_id
+        WHERE pt.rutina_id = ${rutinaId} AND (p.mes >= ${mes} OR p.id = (
+          SELECT id FROM plan_trabajo WHERE coach_id = ${coachId} AND estado = 'aprobado' AND mes <= ${mes} ORDER BY mes DESC LIMIT 1)))
+      RETURNING id`);
+    return filas.length > 0;
+  }
+
   async turnosDelCoach(gimnasioId: string, coachId: string) {
     const filas = await enGimnasio(this.sql, gimnasioId, (tx) => tx<{ dia: number; franjaId: string }[]>`
       SELECT a.dia_semana AS dia, a.franja_id AS "franjaId" FROM asignacion_horario a

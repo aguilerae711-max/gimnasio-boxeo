@@ -35,6 +35,27 @@ describe("semana del coach Mike", () => {
   }, 60_000);
   afterAll(() => db.close());
 
+  it("la «Fuerza lunes» que quede se archiva y sus turnos pasan a Fuerza 1; si es la única, cambia de nombre", async () => {
+    const quitar = leer("0036_quitar_fuerza_lunes.sql");
+    const crear = (nombre: string) => `INSERT INTO rutina (id, gimnasio_id, coach_id, nombre) SELECT gen_random_uuid(), '${GIMNASIO}', id, '${nombre}' FROM coach WHERE usuario_id = '${MIKE}';`;
+    const vigentes = async () => (await db.query<{ nombre: string }>("SELECT nombre FROM rutina WHERE NOT archivada AND nombre ILIKE '%fuerza%' ORDER BY nombre")).rows.map((r) => r.nombre);
+    await db.exec("BEGIN");
+    try {
+      await db.exec(`${crear("fuerza Lunes")}
+        INSERT INTO plan_trabajo (id, gimnasio_id, coach_id, mes, estado) SELECT gen_random_uuid(), '${GIMNASIO}', id, '2031-01', 'aprobado' FROM coach WHERE usuario_id = '${MIKE}';
+        INSERT INTO plan_turno (plan_id, gimnasio_id, dia_semana, franja_id, rutina_id)
+        SELECT p.id, '${GIMNASIO}', 1, f.id, r.id FROM plan_trabajo p, franja_horaria f, rutina r WHERE p.mes = '2031-01' AND f.orden = 1 AND r.nombre = 'fuerza Lunes';`);
+      await db.exec(quitar);
+      expect(await vigentes()).toEqual(["Fuerza 1"]);
+      expect(await contar("SELECT count(*)::int AS n FROM plan_turno pt JOIN plan_trabajo p ON p.id = pt.plan_id AND p.mes = '2031-01' JOIN rutina r ON r.id = pt.rutina_id AND r.nombre = 'Fuerza 1'")).toBe(1);
+      await db.exec(`UPDATE rutina SET archivada = true WHERE nombre ILIKE '%fuerza%'; ${crear("Lunes fuerza")}`);
+      await db.exec(quitar);
+      expect(await vigentes()).toEqual(["Fuerza 1"]);
+    } finally {
+      await db.exec("ROLLBACK");
+    }
+  });
+
   it("trae cinco rutinas válidas de 120 minutos, con todos sus ejercicios", async () => {
     const { rows } = await db.query<{ nombre: string; descripcion: string; bloques: Rutina["bloques"] }>(`
       SELECT r.nombre, r.descripcion, jsonb_agg(jsonb_build_object('tipo', b.tipo, 'minutos', b.minutos, 'rounds', b.rounds, 'descripcion', b.descripcion,

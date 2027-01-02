@@ -107,6 +107,32 @@ export class AsignarCliente {
   }
 }
 
+/** Quien se registró antes de poder elegir horario, lo elige una vez. Después lo cambia la administración. */
+export class ElegirHorario {
+  constructor(private readonly d: Dependencias) {}
+
+  async ejecutar(actor: Actor, clienteId: string, franjaId: string) {
+    const actual = await this.d.repositorio.asignacionDeCliente(actor.gimnasioId, clienteId);
+    if (!actual || actual.usuarioClienteId !== actor.usuarioId) throw new ErrorDeDominio("cliente_no_encontrado", "No existe ese cliente.");
+    if (actual.franjaId) throw new ErrorDeDominio("horario_elegido", "Ya tienes horario. Para cambiarlo, habla con la administración.");
+    if ((await this.d.repositorio.horario(actor.gimnasioId)).diasDe(actual.coachId, franjaId).length === 0) {
+      throw new ErrorDeDominio("sin_turno", "Tu coach ya no da clase a esa hora. Elige otra.");
+    }
+    const motivo = "Lo eligió el cliente";
+    await this.d.repositorio.reasignarCliente(actor.gimnasioId, { id: this.d.ids.nuevo(), clienteId, coachId: actual.coachId, franjaId, motivo, creadoPor: actor.usuarioId, en: this.d.reloj.ahora() });
+    await this.d.auditoria.registrar({
+      gimnasioId: actor.gimnasioId,
+      usuarioId: actor.usuarioId,
+      accion: "cliente.horario_elegido",
+      entidad: "cliente",
+      entidadId: clienteId,
+      antes: { franjaId: null },
+      despues: { franjaId },
+      motivo,
+    });
+  }
+}
+
 /** El cliente edita su perfil; la administración también puede. Lo sensible se guarda cifrado. */
 export class ActualizarPerfilCliente {
   constructor(

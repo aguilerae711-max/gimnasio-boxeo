@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { casosDeClientes } from "../../../_servidor/contenedor";
+import { ElegirHorario } from "../../../_ui/ElegirHorario";
 import { Formulario } from "../../../_ui/Formulario";
 import { Campo, Titulo } from "../../../_ui/piezas";
 import { CasillaPrivacidad, EdadYTutor } from "../../../_ui/Privacidad";
@@ -12,13 +13,16 @@ export const metadata = { title: "Registro" };
 
 export default async function Registro({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
-  const coach = await casosDeClientes().repositorio.coachPorCodigo(decodeURIComponent(codigo).toLowerCase());
+  const { repositorio } = casosDeClientes();
+  const coach = await repositorio.coachPorCodigo(decodeURIComponent(codigo).toLowerCase());
   if (!coach) notFound();
+  const horarios = await repositorio.horariosDeCoach(coach.gimnasioId, coach.coachId);
   return (
     <PaginaCorta>
       <Titulo antetitulo={`Entrenas con Coach ${coach.apodo}`}>Crea tu cuenta</Titulo>
       <Formulario accion={registrarCliente} boton="Registrarme">
         <input type="hidden" name="codigo" value={coach.codigo} />
+        {horarios.length > 0 && <ElegirHorario horarios={horarios} />}
         <Campo etiqueta="Nombre completo" name="nombre" autoComplete="name" required />
         <Campo etiqueta="Correo" name="correo" type="email" autoComplete="email" inputMode="email" required />
         <Campo etiqueta="Teléfono (WhatsApp)" name="telefono" type="tel" autoComplete="tel" inputMode="tel" placeholder="10 dígitos" />

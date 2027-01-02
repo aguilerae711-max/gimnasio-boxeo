@@ -3,7 +3,7 @@ import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import { cerrarRol, reabrirRol } from "@/modules/acceso/infrastructure/BajasPostgres";
 import { AVISO_VIGENTE } from "../domain/AvisoDePrivacidad";
 import type { EstadoCliente } from "../domain/SolicitudCliente";
-import type { CoachParaRegistro, InscripcionDeUsuario, NuevoCliente, RepositorioClientes, RepositorioInscripciones, RepositorioPrivacidad, RepositorioVigencia } from "../application/puertos";
+import type { HorarioDeCoach, CoachParaRegistro, InscripcionDeUsuario, NuevoCliente, RepositorioClientes, RepositorioInscripciones, RepositorioPrivacidad, RepositorioVigencia } from "../application/puertos";
 
 export class ClientesPostgres implements RepositorioClientes, RepositorioInscripciones, RepositorioVigencia, RepositorioPrivacidad {
   constructor(private readonly sql: postgres.Sql) {}
@@ -17,6 +17,14 @@ export class ClientesPostgres implements RepositorioClientes, RepositorioInscrip
 
   async coachPorCodigo(codigo: string) {
     return (await this.coachesParaRegistro()).find((c) => c.codigo === codigo) ?? null;
+  }
+
+  horariosDeCoach(gimnasioId: string, coachId: string) {
+    return enGimnasio(this.sql, gimnasioId, (tx) => tx<HorarioDeCoach[]>`
+      SELECT f.id AS "franjaId", to_char(f.hora_inicio, 'HH24:MI') AS inicio, to_char(f.hora_fin, 'HH24:MI') AS fin, array_agg(DISTINCT a.dia_semana::int) AS dias
+      FROM asignacion_horario a JOIN franja_horaria f ON f.id = a.franja_id AND f.activa
+      WHERE a.gimnasio_id = ${gimnasioId} AND a.coach_id = ${coachId} AND a.hasta IS NULL
+      GROUP BY f.id ORDER BY f.hora_inicio`);
   }
 
   async correoEnUso(correo: string) {
@@ -34,10 +42,10 @@ export class ClientesPostgres implements RepositorioClientes, RepositorioInscrip
         INSERT INTO cliente (id, gimnasio_id, usuario_id, coach_id, reglamento_version, reglamento_aceptado_en, privacidad_version, privacidad_aceptada_en)
         VALUES (${n.clienteId}, ${n.gimnasioId}, ${n.usuarioId}, ${n.coachId}, ${n.reglamentoVersion}, ${n.reglamentoAceptadoEn},
                 ${n.privacidadVersion}, ${n.reglamentoAceptadoEn})`;
-      // Primera entrada del historial de coach; la franja la asigna después la administración.
+      // Primera entrada del historial de coach; con el horario que eligió; la administración lo puede cambiar.
       await tx`
-        INSERT INTO asignacion_coach_cliente (id, gimnasio_id, cliente_id, coach_id, desde, motivo)
-        VALUES (gen_random_uuid(), ${n.gimnasioId}, ${n.clienteId}, ${n.coachId}, ${n.reglamentoAceptadoEn}, 'Registro con invitación del coach')`;
+        INSERT INTO asignacion_coach_cliente (id, gimnasio_id, cliente_id, coach_id, franja_id, desde, motivo)
+        VALUES (gen_random_uuid(), ${n.gimnasioId}, ${n.clienteId}, ${n.coachId}, ${n.franjaId}, ${n.reglamentoAceptadoEn}, 'Registro con invitación del coach')`;
       await tx`
         INSERT INTO perfil_cliente (cliente_id, gimnasio_id, sexo, fecha_nacimiento, tutor_cifrado, tutor_autorizo_en, actualizado_por)
         VALUES (${n.clienteId}, ${n.gimnasioId}, ${n.sexo}, ${n.fechaNacimiento}, ${n.tutorCifrado},

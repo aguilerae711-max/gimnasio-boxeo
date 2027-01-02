@@ -3,8 +3,11 @@
 import { useActionState, useState } from "react";
 import { porGrupo } from "@/modules/biblioteca/domain/Biblioteca";
 import { DURACION_TURNO_MIN, TIPOS_BLOQUE, type Bloque, type Rutina } from "@/modules/biblioteca/domain/Planes";
+import { IMPORTANCIA, type NivelImportancia } from "@/modules/biblioteca/domain/Importancia";
+import { nivelDeRutina } from "@/modules/biblioteca/domain/NivelDeRutina";
 import type { EstadoFormulario } from "../../../_servidor/sesion";
 import { COLOR_ENFOQUE } from "../../../_ui/formato";
+import { NivelRutina } from "../../../_ui/NivelRutina";
 import { BOTON } from "../../../_ui/piezas";
 import { guardarRutina } from "../../biblioteca/acciones";
 
@@ -27,10 +30,11 @@ const bloqueVacio = (): Bloque => ({ tipo: "estrategia", minutos: 20, rounds: nu
  * Arma la rutina de un turno: bloques que duran cierto tiempo o cierto número de rounds,
  * con ejercicios de la biblioteca y una nota opcional para los clientes.
  */
-export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | null; inicial: Rutina | null; turno?: { clave: string; mes: string }; ejercicios: { id: string; nombre: string; enfoque: string; grupo: string | null }[] }) {
+export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | null; inicial: Rutina | null; turno?: { clave: string; mes: string }; ejercicios: { id: string; nombre: string; enfoque: string; grupo: string | null; barras: number }[] }) {
   const [rutina, setRutina] = useState<Rutina>(inicial ?? { nombre: "", descripcion: "", bloques: [{ ...bloqueVacio(), tipo: "calentamiento", minutos: 15 }] });
   const [estado, enviar, enviando] = useActionState<EstadoFormulario, FormData>(guardarRutina, {});
   const total = rutina.bloques.reduce((s, b) => s + (Number(b.minutos) || 0), 0);
+  const nivel = nivelDeRutina(rutina.bloques, new Map(ejercicios.map((e) => [e.id, e.barras])));
   const nombreDe = new Map(ejercicios.map((e) => [e.id, e.nombre]));
 
   const cambiarBloque = (i: number, cambio: Partial<Bloque>) =>
@@ -164,7 +168,7 @@ export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | 
                           <optgroup key={`${pilar}-${g.grupo}`} label={[NOMBRE_TIPO[pilar], g.grupo].filter(Boolean).join(" · ")}>
                             {g.ejercicios.map((x) => (
                               <option key={x.id} value={x.id}>
-                                {x.nombre}
+                                {x.nombre} · {IMPORTANCIA[x.barras as NivelImportancia].toLowerCase()}
                               </option>
                             ))}
                           </optgroup>
@@ -250,6 +254,10 @@ export function EditorRutina({ id, inicial, ejercicios, turno }: { id: string | 
             ) : null;
           })}
         </div>
+      </div>
+
+      <div className="rounded-xl bg-white/[0.04] px-4 py-3">
+        <NivelRutina nivel={nivel} />
       </div>
 
       {estado.error && (

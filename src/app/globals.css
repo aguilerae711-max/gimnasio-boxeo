@@ -71,3 +71,13 @@ a {
 .sin-barra::-webkit-scrollbar {
   display: none;
 }
+
+/* La campana vibra al sonar. */
+@keyframes campana {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(2px) rotate(2deg) scale(1.03); }
+  35% { transform: translateX(-2px) rotate(-2deg); }
+  60% { transform: translateX(1px) rotate(1deg); }
+}
+.campana-suena { animation: campana 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .campana-suena { animation: none; } }

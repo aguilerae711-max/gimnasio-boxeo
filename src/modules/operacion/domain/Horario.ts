@@ -91,5 +91,7 @@ export class Horario {
 /** "Lunes, Miércoles y Viernes" */
 export function listaDeDias(dias: readonly number[]): string {
   const nombres = dias.map((d) => NOMBRE_DIA[d]);
+  const seguidos = dias.length > 2 && dias.every((d, i) => i === 0 || ordenEnSemana(d) === ordenEnSemana(dias[i - 1]) + 1);
+  if (seguidos) return `${nombres[0]} a ${nombres.at(-1)}`;
   return nombres.length <= 1 ? (nombres[0] ?? "") : `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
 }

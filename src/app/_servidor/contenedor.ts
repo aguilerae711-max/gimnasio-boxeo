@@ -30,7 +30,7 @@ import {
 import {
   ActualizarPerfilCliente,
   ActualizarPerfilCoach,
-  AsignarCliente,
+  AsignarCliente, ElegirHorario,
   AsignarTurno,
   QuitarTurno,
 } from "@/modules/operacion/application/Operacion";
@@ -50,7 +50,7 @@ import {
   FormalizarEjercicio,
   FusionarEjercicio,
   GuardarPlanDeTrabajo,
-  GuardarRutina,
+  GuardarRutina, QuitarRutina,
   MantenerPlan,
   PonerRutinas,
   ProponerEjercicio,
@@ -192,6 +192,7 @@ export function casosDeOperacion(permisos: readonly string[], zonaHoraria: strin
     asignarTurno: new AsignarTurno(deps),
     quitarTurno: new QuitarTurno(deps),
     asignarCliente: new AsignarCliente(deps),
+    elegirHorario: new ElegirHorario(deps),
     perfilCliente: () => new ActualizarPerfilCliente(deps, cifradorDelEntorno(), zonaHoraria),
     perfilCoach: new ActualizarPerfilCoach(deps),
   };
@@ -282,6 +283,7 @@ export function casosDeBiblioteca(permisos: readonly string[], zonaHoraria: stri
     guardarEquipo: new GuardarEquipo(d),
     asignarEquipo: new AsignarEquipo(d),
     guardarRutina: new GuardarRutina(d),
+    quitarRutina: new QuitarRutina(d),
     guardarPlan: new GuardarPlanDeTrabajo(d),
     mantenerPlan: new MantenerPlan(d),
     ponerRutinas: new PonerRutinas(d),

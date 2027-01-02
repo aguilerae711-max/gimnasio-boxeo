@@ -46,6 +46,8 @@ export interface RepositorioBiblioteca {
 
   rutinaDelCoach(gimnasioId: string, rutinaId: string): Promise<{ id: string; coachId: string } | null>;
   guardarRutina(gimnasioId: string, coachId: string, id: string, r: Rutina, ids: () => string): Promise<void>;
+  /** Archiva la rutina (no se borra). Falso si algún plan de ese mes en adelante, o el que rige, la usa. */
+  archivarRutina(gimnasioId: string, coachId: string, rutinaId: string, mes: string): Promise<boolean>;
   rutinasDelCoach(gimnasioId: string, coachId: string): Promise<{ id: string; nombre: string }[]>;
 
   /** Turnos (día y franja) que el coach tiene en el horario vigente. */
@@ -244,6 +246,20 @@ function mesesPermitidos(d: DependenciasBiblioteca) {
  * El coach asigna una rutina a cada uno de sus turnos del mes. Puede guardarlo como borrador o enviarlo.
  * Al enviarlo, si no cambió nada contra el plan aprobado del mes anterior y es fijo, se aprueba solo.
  */
+export class QuitarRutina {
+  constructor(private readonly d: DependenciasBiblioteca) {}
+
+  async ejecutar(actor: Actor, rutinaId: string) {
+    await exigir(this.d, actor, PERMISO_ENVIAR_PLAN);
+    const coach = await this.d.repositorio.coachDelUsuario(actor.gimnasioId, actor.usuarioId);
+    const rutina = await this.d.repositorio.rutinaDelCoach(actor.gimnasioId, rutinaId);
+    if (!coach || rutina?.coachId !== coach.id) throw new ErrorDeDominio("rutina_ajena", "Esa rutina no es tuya.");
+    if (!(await this.d.repositorio.archivarRutina(actor.gimnasioId, coach.id, rutinaId, mesesPermitidos(this.d)[0])))
+      throw new ErrorDeDominio("rutina_en_uso", "Está en uno de tus turnos. Pon otra en Mi plan y luego quítala.");
+    await registrar(this.d, actor, "rutina.quitada", "rutina", rutinaId, null);
+  }
+}
+
 export class GuardarPlanDeTrabajo {
   constructor(private readonly d: DependenciasBiblioteca) {}
 

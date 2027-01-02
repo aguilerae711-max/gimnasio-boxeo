@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { EntradaAuditoria } from "@/shared/application/puertos";
 import type { EstadoCliente } from "../domain/SolicitudCliente";
-import type { NuevoCliente, RepositorioClientes } from "./puertos";
+import type { HorarioDeCoach, NuevoCliente, RepositorioClientes } from "./puertos";
 import { RegistrarCliente, RevisarRegistroCliente } from "./RegistroDeClientes";
 
 class ClientesEnMemoria implements RepositorioClientes {
   readonly registrados: (NuevoCliente & { estado: EstadoCliente })[] = [];
   async coachPorCodigo(codigo: string) {
     return codigo === "mike-a1b2" ? { coachId: "c-mike", gimnasioId: "g1", apodo: "Mike" } : null;
+  }
+  horarios: HorarioDeCoach[] = [];
+  async horariosDeCoach() {
+    return this.horarios;
   }
   async correoEnUso(correo: string) {
     return correo === "ivan@gym.mx" || this.registrados.some((r) => r.correo === correo);
@@ -57,6 +61,16 @@ describe("registro de clientes", () => {
       { registrar: async (e) => void bitacora.push(e) },
       reloj,
     );
+  });
+
+  it("elige su horario entre los de su coach; sin turnos todavía, queda pendiente", async () => {
+    await registrar.ejecutar({ ...datos, correo: "sin@horario.mx" });
+    expect(repo.registrados[0].franjaId).toBeNull();
+    repo.horarios = [{ franjaId: "f1", inicio: "08:00", fin: "10:00", dias: [1, 2] }];
+    await expect(registrar.ejecutar(datos)).rejects.toThrow(/a qué hora/);
+    await expect(registrar.ejecutar({ ...datos, franjaId: "de-otro-coach" })).rejects.toThrow(/a qué hora/);
+    await registrar.ejecutar({ ...datos, franjaId: "f1" });
+    expect(repo.registrados[1].franjaId).toBe("f1");
   });
 
   it("registra al cliente con su coach, pendiente de aprobación y con el reglamento aceptado", async () => {

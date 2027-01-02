@@ -6,11 +6,20 @@ export interface CoachParaRegistro {
   apodo: string;
 }
 
+export interface HorarioDeCoach {
+  franjaId: string;
+  inicio: string;
+  fin: string;
+  /** 0 = domingo. */
+  dias: number[];
+}
+
 export interface NuevoCliente {
   usuarioId: string;
   clienteId: string;
   gimnasioId: string;
   coachId: string;
+  franjaId: string | null;
   nombre: string;
   correo: string;
   telefono: string | null;
@@ -66,6 +75,8 @@ export interface RepositorioInscripciones {
 
 export interface RepositorioClientes {
   coachPorCodigo(codigo: string): Promise<CoachParaRegistro | null>;
+  /** Horarios en los que da clase ese coach, con sus días. */
+  horariosDeCoach(gimnasioId: string, coachId: string): Promise<HorarioDeCoach[]>;
   correoEnUso(correo: string): Promise<boolean>;
   /** En una sola transacción: la cuenta (activa), su rol de cliente y el registro pendiente. */
   registrar(nuevo: NuevoCliente): Promise<void>;

@@ -67,6 +67,7 @@ export async function registrarCliente(_: EstadoFormulario, datos: FormData): Pr
     estatura: texto(datos, "estatura"),
     fechaNacimiento: texto(datos, "fechaNacimiento"),
     tutor: texto(datos, "tutor"),
+    franja: texto(datos, "franja"),
   };
   const clave = texto(datos, "clave");
   if (clave !== texto(datos, "confirmacion")) return { error: "Las contraseñas no coinciden.", valores };
@@ -80,6 +81,7 @@ export async function registrarCliente(_: EstadoFormulario, datos: FormData): Pr
       pesoKg: numero(valores.peso),
       estaturaCm: numero(valores.estatura),
       codigoCoach: texto(datos, "codigo"),
+      franjaId: texto(datos, "franja") || null,
       clave,
       aceptaReglamento: datos.get("reglamento") === "si",
       aceptaPrivacidad: datos.get("privacidad") === "si",

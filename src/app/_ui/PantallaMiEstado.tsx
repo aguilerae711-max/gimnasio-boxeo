@@ -1,5 +1,6 @@
-import { aceptarPrivacidad } from "../(privado)/perfil/acciones";
+import { aceptarPrivacidad, elegirHorario } from "../(privado)/perfil/acciones";
 import { CasillaPrivacidad } from "./Privacidad";
+import { ElegirHorario } from "./ElegirHorario";
 import { Formulario } from "./Formulario";
 import Link from "next/link";
 import { estadoCorporal } from "@/modules/evaluacion/domain/Composicion";
@@ -49,6 +50,9 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
     casosDeEvaluacion(sesion.permisos, sesion.zonaHoraria).consultas.historialDeCliente(sesion.gimnasioId, asignacion.clienteId),
     casosDePagos(sesion.permisos, sesion.zonaHoraria).consultas.delCliente(sesion.gimnasioId, asignacion.clienteId),
   ]);
+  const horarios = franja
+    ? []
+    : horario.franjas.map((f) => ({ franjaId: f.id, inicio: f.inicio, fin: f.fin, dias: horario.diasDe(asignacion.coachId, f.id) })).filter((h) => h.dias.length > 0);
   const ultimoPago = pagos.filter((p) => p.estado !== "rechazado").sort((a, b) => b.fechaPago.localeCompare(a.fechaPago))[0];
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const periodos = periodosTodos.get(asignacion.clienteId) ?? [];
@@ -96,6 +100,14 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
         <Tarjeta className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[15px] text-[#c9ccd3]">{MENSAJE[yo.estado]}</p>
           <Estado valor={yo.estado} texto={yo.estado === "pendiente" ? "por aprobar" : yo.estado} />
+        </Tarjeta>
+      )}
+
+      {!vista && horarios.length > 0 && (yo.estado === "activo" || yo.estado === "pendiente") && (
+        <Tarjeta>
+          <Formulario accion={elegirHorario} boton="Guardar mi horario">
+            <ElegirHorario horarios={horarios} />
+          </Formulario>
         </Tarjeta>
       )}
 

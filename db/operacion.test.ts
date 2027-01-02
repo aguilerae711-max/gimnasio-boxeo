@@ -7,7 +7,7 @@ import { argon2id } from "@/modules/acceso/infrastructure/AccesoPostgres";
 import {
   ActualizarPerfilCliente,
   ActualizarPerfilCoach,
-  AsignarCliente,
+  AsignarCliente, ElegirHorario,
   AsignarTurno,
   QuitarTurno,
 } from "@/modules/operacion/application/Operacion";
@@ -105,6 +105,26 @@ describe("operación en Postgres", () => {
     const historial = await consultas.historialDeCliente(GIMNASIO, clienteId);
     expect(historial.map((h) => h.motivo)).toEqual(["Horario de la tarde", "Registro con invitación del coach"]);
     expect(historial[1].hasta).not.toBeNull();
+  });
+
+  it("Beto elige su horario al registrarse; quien no tenía lo elige una vez, solo para sí", async () => {
+    const clientes = new ClientesPostgres(sql);
+    const mike = (await clientes.coachesParaRegistro()).find((c) => c.apodo === "Mike")!;
+    expect(await clientes.horariosDeCoach(GIMNASIO, mike.coachId)).toEqual([{ franjaId: f18, inicio: "18:00", fin: "20:00", dias: [1, 3] }]);
+    const datos = { codigoCoach: mike.codigo, nombre: "Beto Ruiz", correo: "beto@correo.mx", telefono: "", clave: "mi clave de boxeo", aceptaReglamento: true, aceptaPrivacidad: true, fechaNacimiento: "1998-05-20", sexo: "M" as const };
+    const registrar = new RegistrarCliente(clientes, argon2id, idsAleatorios, reloj, cifradorDePrueba);
+    await expect(registrar.ejecutar(datos)).rejects.toThrow(/a qué hora/);
+    const beto = await registrar.ejecutar({ ...datos, franjaId: f18 });
+    expect((await repo.asignacionDeCliente(GIMNASIO, beto.clienteId))!.franjaId).toBe(f18);
+
+    const elegir = new ElegirHorario({ ...deps, autorizacion: autorizacionConPermisos([]) });
+    const actor = { usuarioId: beto.usuarioId, gimnasioId: GIMNASIO };
+    await expect(elegir.ejecutar(actor, beto.clienteId, f18)).rejects.toThrow(/Ya tienes horario/);
+    await enGimnasio(sql, GIMNASIO, (tx) => tx`UPDATE asignacion_coach_cliente SET franja_id = NULL WHERE cliente_id = ${beto.clienteId} AND hasta IS NULL`);
+    await expect(elegir.ejecutar({ usuarioId: usuarioAna, gimnasioId: GIMNASIO }, beto.clienteId, f18)).rejects.toThrow(/No existe/);
+    await expect(elegir.ejecutar(actor, beto.clienteId, MIKE)).rejects.toThrow(/ya no da clase/);
+    await elegir.ejecutar(actor, beto.clienteId, f18);
+    expect((await repo.asignacionDeCliente(GIMNASIO, beto.clienteId))!.franjaId).toBe(f18);
   });
 
   it("Ana guarda su perfil; lo médico queda cifrado en la base", async () => {

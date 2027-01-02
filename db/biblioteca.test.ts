@@ -3,6 +3,7 @@ import { GRUPOS, normalizar } from "@/modules/biblioteca/domain/Biblioteca";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   AsignarEquipo,
+  QuitarRutina,
   GuardarEquipo,
   DarAccesoBiblioteca,
   FormalizarEjercicio,
@@ -225,6 +226,17 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect(diciembre.estado).toBe("aprobado");
     expect([...diciembre.asignaciones.values()]).toEqual(expect.arrayContaining([rutinaA, rutinaB]));
     await expect(new MantenerPlan(d(COACH)).ejecutar(mike)).rejects.toThrow(/Ya tienes plan/);
+  });
+
+  it("un coach quita su rutina solo si no está en ningún turno; queda archivada, no borrada", async () => {
+    const quitar = new QuitarRutina(d(COACH));
+    await expect(quitar.ejecutar(chato, rutinaA)).rejects.toThrow(/no es tuya/);
+    await expect(quitar.ejecutar(mike, rutinaA)).rejects.toThrow(/uno de tus turnos/);
+    const libre = await new GuardarRutina(d(COACH)).ejecutar(mike, null, rutina("De paso", null, "1-2"));
+    await quitar.ejecutar(mike, libre);
+    expect((await consultas.rutinasParaElegir(GIMNASIO, null)).map((r) => r.id)).not.toContain(libre);
+    expect((await consultas.rutinasPorId(GIMNASIO, [libre]))).toHaveLength(1);
+    await expect(quitar.ejecutar(mike, libre)).rejects.toThrow();
   });
 
   it("el calendario usa el último plan aprobado, nunca un borrador, y solo del coach pedido", async () => {
