@@ -18,6 +18,7 @@ const DESDE_ARRIBA: Record<string, Trazo[]> = {
   "3": [{ d: "M29 46 C 12 38, 14 18, 35 14", color: ADELANTE }],
   "4": [{ d: "M51 50 C 68 40, 64 18, 45 14", color: ATRAS }],
   "1c": [{ d: "M31 45 L38 17", color: ADELANTE }],
+  "2c": [{ d: "M48 51 L41 17", color: ATRAS }],
   "3c": [{ d: "M29 46 C 12 38, 14 18, 35 14", color: ADELANTE }],
   "4c": [{ d: "M51 50 C 68 40, 64 18, 45 14", color: ATRAS }],
 };

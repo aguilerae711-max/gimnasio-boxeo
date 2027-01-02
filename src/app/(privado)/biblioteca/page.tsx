@@ -14,7 +14,7 @@ import { Mono } from "./Mono";
 const MANO: Record<string, string> = { adelante: "Mano de adelante", atras: "Mano de atrás", ambas: "Cualquier mano" };
 const COLOR_MANO: Record<string, string> = { adelante: "#ff6b76", atras: "#e8b04b", ambas: "#c9ccd3" };
 /** Golpes en línea recta; los demás van en curva. */
-const RECTOS = ["1", "2", "1c"];
+const RECTOS = ["1", "2", "1c", "2c"];
 const selector = "min-h-12 rounded-xl border border-[#2a2d36] bg-[#23262e] px-3 text-base text-texto";
 
 /** Pilar y, si aplica, su grupo. */

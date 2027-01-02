@@ -7,6 +7,12 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.31.1] - 2027-01-01 · Recto al cuerpo
+
+### Corregido
+
+- Faltaba el **recto al cuerpo (2c)** en los golpes. Ya está entre los rectos, con su dibujo en movimiento.
+
 ## [0.31.0] - 2027-01-01 · Golpes en movimiento, más velocidad y resistencia
 
 ### Agregado

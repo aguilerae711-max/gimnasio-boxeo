@@ -75,7 +75,7 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
 
   it("el glosario trae los 11 golpes con sus nombres alternos, incluido el volado", async () => {
     const glosario = await consultas.glosario(GIMNASIO);
-    expect(glosario).toHaveLength(11);
+    expect(glosario.map((g) => g.codigo)).toEqual(["1", "2", "1-2", "3", "4", "5", "6", "1c", "2c", "3c", "4c", "V"]);
     expect(glosario.find((g) => g.codigo === "V")).toMatchObject({ nombre: "Volado", alias: ["Golpe en arco por arriba", "Overhand"] });
   });
 
