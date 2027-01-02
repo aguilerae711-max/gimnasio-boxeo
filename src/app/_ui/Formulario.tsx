@@ -24,6 +24,7 @@ export function Formulario({
   const formulario = useRef<HTMLFormElement>(null);
   // React limpia el formulario al enviarlo; si hubo error, se devuelven los datos escritos (nunca contraseñas).
   useEffect(() => {
+    if (estado.ok) formulario.current?.dispatchEvent(new Event("guardado"));
     Object.entries(estado.valores ?? {}).forEach(([nombre, valor]) => {
       const campo = formulario.current?.elements.namedItem(nombre);
       if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement || campo instanceof HTMLSelectElement) campo.value = valor;

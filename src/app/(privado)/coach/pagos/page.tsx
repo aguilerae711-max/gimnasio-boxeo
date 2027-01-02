@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { cuadreDelMes, estadoMembresia } from "@/modules/membresias/domain/Cuentas";
+import { DIAS_PARA_ENTREGAR, situacionDeEntrega } from "@/modules/membresias/domain/Entregas";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeOperacion, casosDePagos } from "../../../_servidor/contenedor";
 import { requerirSesion } from "../../../_servidor/sesion";
 import { EstadoMembresia, fechaCorta, nombreMes, pesos } from "../../../_ui/formato";
 import { Desplegable, Estado, Titulo } from "../../../_ui/piezas";
+import { FormularioEntrega, ListaEntregas } from "../../pagos/Entregas";
 import { FormularioPago } from "../../pagos/FormularioPago";
 
 export default async function PagosCoach() {
@@ -14,7 +16,7 @@ export default async function PagosCoach() {
   if (!yo) redirect("/panel");
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const mesAnterior = Fecha.de(`${hoy.mes}-01`).sumarMeses(-1).mes;
-  const [clientes, planes, periodos, delMes, delAnterior, cerradosAnterior, recientes] = await Promise.all([
+  const [clientes, planes, periodos, delMes, delAnterior, cerradosAnterior, recientes, cuentas, entregas] = await Promise.all([
     casosDeOperacion(sesion.permisos, sesion.zonaHoraria).consultas.clientesDelCoach(sesion.gimnasioId, yo.id),
     casos.repositorio.planes(sesion.gimnasioId),
     casos.consultas.periodos(sesion.gimnasioId),
@@ -22,12 +24,18 @@ export default async function PagosCoach() {
     casos.repositorio.confirmadosDelMes(sesion.gimnasioId, mesAnterior),
     casos.consultas.cuadresDelMes(sesion.gimnasioId, mesAnterior),
     casos.consultas.delCoach(sesion.gimnasioId, yo.id),
+    casos.repositorio.cuentas(sesion.gimnasioId),
+    casos.consultas.entregas(sesion.gimnasioId, { coachId: yo.id }),
   ]);
   const cuenta = (pagos: typeof delMes, mes: string) => cuadreDelMes(pagos, yo.id, mes);
   const meses = [
     { mes: hoy.mes, cuadre: cuenta(delMes, hoy.mes), cerrado: null as null | { cerradoPor: string } },
     { mes: mesAnterior, cuadre: cuenta(delAnterior, mesAnterior), cerrado: cerradosAnterior.find((c) => c.coachId === yo.id) ?? null },
   ];
+
+  const miCuenta = cuentas.get(yo.id)!;
+  const { saldo, tocaEntregar } = situacionDeEntrega(miCuenta, hoy);
+  const porEntregar = Math.max(0, -saldo) - miCuenta.porConfirmar;
 
   const activos = clientes.filter((c) => c.estado === "activo");
   const alCorriente = activos.filter((c) => {
@@ -51,19 +59,28 @@ export default async function PagosCoach() {
             )}{" "}
             · comisión <b className="text-texto">{pesos(cuadre.comisiones.centavos)}</b>
             {cuadre.cobrosEnMano.centavos > 0 && <> · cobraste {pesos(cuadre.cobrosEnMano.centavos)}</>}
-            {cuadre.saldoCentavos !== 0 && (
-              <>
-                {" "}
-                · {cuadre.saldoCentavos > 0 ? "te pagan" : "entregas"} {pesos(Math.abs(cuadre.saldoCentavos))}
-              </>
-            )}
             {mes !== hoy.mes && cerrado && <span className="text-[#6fe0a2]"> · cuadrado</span>}
           </p>
         ))}
       </div>
 
-      <Desplegable titulo="Reportar pago" abierto>
-        <p className="mb-3 text-sm text-texto-suave">Toma foto del comprobante y envíalo. Cuando la administración lo confirma, se suma tu comisión.</p>
+      {(saldo !== 0 || entregas.length > 0) && (
+        <Desplegable titulo={saldo > 0 ? `Te pagan ${pesos(saldo)}` : porEntregar > 0 ? `Entregas ${pesos(porEntregar)}` : "Entregas"} abierto={tocaEntregar}>
+          {porEntregar > 0 && (
+            <>
+              <p className="mb-3 text-sm text-texto-suave">
+                Es lo que cobraste menos tu comisión, que ya te quedas. {tocaEntregar ? "Ya toca entregarlo." : `Se entrega cada ${DIAS_PARA_ENTREGAR} días.`}
+              </p>
+              <FormularioEntrega centavos={porEntregar} sentido="a_administracion" boton="Ya lo entregué" />
+            </>
+          )}
+          {saldo > 0 && <p className="mb-3 text-sm text-texto-suave">Comisión de pagos que recibió la administración.</p>}
+          {entregas.length > 0 && <ListaEntregas entregas={entregas} />}
+        </Desplegable>
+      )}
+
+      <Desplegable titulo="Registrar cobro" abierto>
+        <p className="mb-3 text-sm text-texto-suave">En efectivo y a precio normal queda listo al momento: aparta tu comisión y entrega el resto. Con promoción, transferencia o tarjeta lo confirma la administración.</p>
         {clientes.length === 0 ? (
           <p className="text-sm text-texto-suave">Aún no tienes clientes.</p>
         ) : (

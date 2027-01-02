@@ -17,6 +17,12 @@ export interface DatosPago {
   coachClienteId: string;
   planId: string;
   monto: Dinero;
+  /** Cuántas veces el plan: 12 mensualidades cubren un año. */
+  cantidad: number;
+  /** Lo que costaba sin promoción; null en pagos anteriores a las promociones. */
+  precioLista: Dinero | null;
+  /** Por qué se cobró otro precio. */
+  promocion: string | null;
   fechaPago: Fecha;
   metodo: MetodoPago;
   recibidoPor: Receptor;
@@ -40,6 +46,12 @@ export class Pago {
   private constructor(private datos: DatosPago) {}
 
   static nuevo(datos: Omit<DatosPago, "estado" | "periodoDesde" | "periodoHasta" | "fechaConfirmacion" | "comisionPuntosBase" | "comision" | "motivoRechazo">, hoy: Fecha): Pago {
+    if (!Number.isInteger(datos.cantidad) || datos.cantidad < 1 || datos.cantidad > 36) throw new ErrorDeDominio("pago_cantidad", "La cantidad va de 1 a 36.");
+    const promocion = datos.promocion?.trim() || null;
+    if (datos.precioLista && !datos.precioLista.esIgualA(datos.monto) && (promocion?.length ?? 0) < 2) {
+      throw new ErrorDeDominio("promocion_requerida", "El monto no es el precio normal: escribe la promoción o el motivo.");
+    }
+    if ((promocion?.length ?? 0) > 80) throw new ErrorDeDominio("promocion_larga", "La promoción debe tener máximo 80 letras.");
     if (datos.monto.centavos === 0) throw new ErrorDeDominio("monto_cero", "El monto debe ser mayor a cero.");
     if (hoy.esAntesDe(datos.fechaPago)) throw new ErrorDeDominio("pago_futuro", "La fecha del pago no puede ser posterior a hoy.");
     if (!datos.esCargaInicial && datos.fechaPago.diasHasta(hoy) > 60) {
@@ -50,6 +62,7 @@ export class Pago {
     }
     return new Pago({
       ...datos,
+      promocion,
       estado: "reportado",
       periodoDesde: null,
       periodoHasta: null,
@@ -66,11 +79,12 @@ export class Pago {
 
   /**
    * El periodo corre desde la fecha del pago; si el cliente aún tenía días pagados, empieza al día siguiente
-   * de que terminen (así pagar antes no le quita días). La carga inicial no genera comisión.
+   * de que terminen (así pagar antes no le quita días). La carga inicial siempre corre desde su fecha, para poder anotar
+   * pagos anteriores en cualquier orden, y no genera comisión.
    */
   confirmar(hoy: Fecha, plan: Pick<DatosPlan, "unidad" | "cantidad">, finVigente: Fecha | null, politica: PoliticaComision): void {
     if (this.datos.estado !== "reportado") throw new ErrorDeDominio("pago_revisado", "Este pago ya fue revisado.");
-    const desde = finVigente && !finVigente.esAntesDe(this.datos.fechaPago) ? finVigente.sumarDias(1) : this.datos.fechaPago;
+    const desde = finVigente && !this.datos.esCargaInicial && !finVigente.esAntesDe(this.datos.fechaPago) ? finVigente.sumarDias(1) : this.datos.fechaPago;
     const { acuerdo, comision } = this.datos.esCargaInicial
       ? { acuerdo: null, comision: Dinero.deCentavos(0) }
       : politica.calcular(this.datos.coachClienteId, this.datos.monto, hoy);
@@ -78,7 +92,7 @@ export class Pago {
       ...this.datos,
       estado: "confirmado",
       periodoDesde: desde,
-      periodoHasta: finDelPeriodo(desde, plan),
+      periodoHasta: finDelPeriodo(desde, { unidad: plan.unidad, cantidad: plan.cantidad * this.datos.cantidad }),
       fechaConfirmacion: hoy,
       comisionPuntosBase: acuerdo?.porcentaje.puntosBase ?? 0,
       comision,
@@ -89,6 +103,13 @@ export class Pago {
     if (this.datos.estado !== "reportado") throw new ErrorDeDominio("pago_revisado", "Este pago ya fue revisado.");
     if (!motivo.trim()) throw new ErrorDeDominio("motivo_requerido", "Indica por qué se rechaza el pago.");
     this.datos = { ...this.datos, estado: "rechazado", motivoRechazo: motivo.trim(), fechaConfirmacion: hoy };
+  }
+
+  /** Corrige un pago confirmado por error: deja de contar, pero no se borra. */
+  anular(motivo: string): void {
+    if (this.datos.estado !== "confirmado") throw new ErrorDeDominio("pago_no_confirmado", "Solo se anulan pagos confirmados.");
+    if (!motivo.trim()) throw new ErrorDeDominio("motivo_requerido", "Indica por qué se anula el pago.");
+    this.datos = { ...this.datos, estado: "rechazado", motivoRechazo: motivo.trim(), periodoDesde: null, periodoHasta: null, comisionPuntosBase: null, comision: null };
   }
 
   get id() {

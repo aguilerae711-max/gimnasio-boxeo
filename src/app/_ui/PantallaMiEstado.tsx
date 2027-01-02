@@ -6,7 +6,7 @@ import { estadoCorporal } from "@/modules/evaluacion/domain/Composicion";
 import { estadoMembresia } from "@/modules/membresias/domain/Cuentas";
 import { Fecha } from "@/shared/domain/Fecha";
 import { casosDeClientes, casosDeEvaluacion, casosDeOperacion, casosDePagos, casosDePesajes } from "../_servidor/contenedor";
-import { fechaCorta, textoVencimiento } from "./formato";
+import { fechaCorta, pesos, textoVencimiento } from "./formato";
 import { BOTON, Estado, Tarjeta, Titulo } from "./piezas";
 import { calificacion, colorCalificacion, promedioPilares } from "./Resultados";
 import { CalendarioRutinas } from "./CalendarioRutinas";
@@ -42,12 +42,14 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
     return <Titulo antetitulo="Cliente">Sin registro de cliente</Titulo>;
   }
   const franja = asignacion.franjaId ? horario.franja(asignacion.franjaId) : null;
-  const [calendario, periodosTodos, peso, historial] = await Promise.all([
+  const [calendario, periodosTodos, peso, historial, pagos] = await Promise.all([
     datosCalendario(sesion, { coachId: asignacion.coachId, franjaId: franja?.id }),
     casosDePagos(sesion.permisos, sesion.zonaHoraria).consultas.periodos(sesion.gimnasioId),
     casosDePesajes(sesion.permisos, sesion.zonaHoraria).consultas.delCliente(sesion.gimnasioId, asignacion.clienteId),
     casosDeEvaluacion(sesion.permisos, sesion.zonaHoraria).consultas.historialDeCliente(sesion.gimnasioId, asignacion.clienteId),
+    casosDePagos(sesion.permisos, sesion.zonaHoraria).consultas.delCliente(sesion.gimnasioId, asignacion.clienteId),
   ]);
+  const ultimoPago = pagos.filter((p) => p.estado !== "rechazado").sort((a, b) => b.fechaPago.localeCompare(a.fechaPago))[0];
   const hoy = Fecha.hoyEn(sesion.zonaHoraria, new Date());
   const periodos = periodosTodos.get(asignacion.clienteId) ?? [];
   const membresia = estadoMembresia(periodos, hoy);
@@ -121,6 +123,12 @@ export async function PantallaMiEstado({ sesion, usuarioId, vista = false }: { s
                   : `Pagado hasta el ${fechaCorta(membresia.vence.valor)}.`
                 : "Paga con tu coach o en la administración."}
             </p>
+            {ultimoPago && (
+              <p className="cifras mt-1 text-xs text-texto-suave">
+                Último pago: {pesos(ultimoPago.montoCentavos)} · {fechaCorta(ultimoPago.fechaPago)} · {ultimoPago.receptor ? `lo recibió Coach ${ultimoPago.receptor}` : "administración"}
+                {ultimoPago.estado === "reportado" ? " · por confirmar" : ""}
+              </p>
+            )}
           </div>
         </div>
 

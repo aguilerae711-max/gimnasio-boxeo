@@ -3,6 +3,7 @@ import { ErrorDeDominio, SinPermiso } from "@/shared/domain/ErrorDeDominio";
 import { Fecha } from "@/shared/domain/Fecha";
 import type { Actor, Almacenamiento, Auditoria, Autorizacion, GeneradorDeIds, Reloj } from "@/shared/application/puertos";
 import { cuadreDelMes, validarMesCerrable, validarTarifa, type TipoTarifa } from "../domain/Cuentas";
+import { porLiquidar, validarEntrega, type SentidoEntrega } from "../domain/Entregas";
 import { Pago, type MetodoPago, type Receptor } from "../domain/Pago";
 import { crearPlan, type UnidadPlan } from "../domain/Plan";
 import { PoliticaComision } from "../domain/PoliticaComision";
@@ -57,6 +58,10 @@ export class GuardarPlan {
 export interface SolicitudPago {
   clienteId: string;
   planId: string;
+  /** Cuántas veces el plan. */
+  cantidad?: number;
+  /** Obligatoria si el monto no es el precio normal. */
+  promocion?: string;
   montoPesos: number;
   fechaPago: string;
   metodo: MetodoPago;
@@ -69,8 +74,8 @@ export interface SolicitudPago {
 }
 
 /**
- * Dos caminos: el coach reporta un pago de su cliente (queda por confirmar), o la administración
- * lo registra y queda confirmado de una vez. Si lo cobró un coach, el dinero se cuadra a fin de mes.
+ * La administración registra y queda confirmado. El coach también, si cobró en efectivo el precio normal a un cliente activo:
+ * aparta su comisión y entrega el resto. Con promoción, transferencia o tarjeta, queda por confirmar.
  */
 export class RegistrarPago {
   constructor(
@@ -97,6 +102,12 @@ export class RegistrarPago {
     if (!plan) throw new ErrorDeDominio("plan_no_valido", "Elige un plan vigente.");
 
     const hoy = hoyDe(this.d);
+    const cantidad = s.cantidad ?? 1;
+    const monto = Dinero.dePesos(s.montoPesos);
+    const precioLista = Dinero.deCentavos(plan.precio.centavos * (Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 1));
+    if (!s.esCargaInicial && (await this.d.pagos.hayPagoIgual(actor.gimnasioId, { clienteId: cliente.clienteId, centavos: monto.centavos, fechaPago: Fecha.de(s.fechaPago) }))) {
+      throw new ErrorDeDominio("pago_repetido", "Ya hay un pago igual de este cliente con esa fecha.");
+    }
     const pago = Pago.nuevo(
       {
         id: this.d.ids.nuevo(),
@@ -104,7 +115,10 @@ export class RegistrarPago {
         clienteId: cliente.clienteId,
         coachClienteId: cliente.coachId,
         planId: plan.id,
-        monto: Dinero.dePesos(s.montoPesos),
+        monto,
+        cantidad,
+        precioLista,
+        promocion: s.promocion ?? null,
         fechaPago: Fecha.de(s.fechaPago),
         metodo: s.metodo,
         recibidoPor: s.recibidoPor,
@@ -113,7 +127,9 @@ export class RegistrarPago {
       },
       hoy,
     );
-    if (esAdministracion) {
+    const cobroDirecto = coachReceptorId !== null && s.metodo === "efectivo" && cliente.estado === "activo" && monto.esIgualA(precioLista);
+    const confirmado = esAdministracion || cobroDirecto;
+    if (confirmado) {
       const politica = new PoliticaComision(await this.d.acuerdos.delGimnasio(actor.gimnasioId));
       pago.confirmar(hoy, plan, await this.d.pagos.finVigente(actor.gimnasioId, cliente.clienteId), politica);
     }
@@ -137,13 +153,15 @@ export class RegistrarPago {
     await this.d.auditoria.registrar({
       gimnasioId: actor.gimnasioId,
       usuarioId: actor.usuarioId,
-      accion: esAdministracion ? "pago.registrado" : "pago.reportado",
+      accion: confirmado ? "pago.registrado" : "pago.reportado",
       entidad: "pago",
       entidadId: p.id,
       antes: null,
       despues: {
         cliente: p.clienteId,
         monto: p.monto.centavos,
+        cantidad: p.cantidad,
+        promocion: p.promocion,
         fechaPago: p.fechaPago.valor,
         recibidoPor: p.recibidoPor,
         cargaInicial: p.esCargaInicial,
@@ -188,7 +206,91 @@ export class RevisarPago {
   }
 }
 
-/** Cierra el mes con un coach: se guarda la foto del cuadre y ya no se recalcula. */
+/** Corrige un pago confirmado por error. Si su mes ya se cuadró con el coach, no se toca. */
+export class AnularPago {
+  constructor(private readonly d: DependenciasPagos) {}
+
+  async ejecutar(actor: Actor, pagoId: string, motivo: string) {
+    await exigir(this.d, actor, PERMISO_CONFIRMAR);
+    const pago = await this.d.pagos.pago(actor.gimnasioId, pagoId);
+    if (!pago) throw new ErrorDeDominio("pago_no_encontrado", "No existe ese pago.");
+    const antes = pago.instantanea();
+    const mes = antes.fechaConfirmacion?.mes;
+    for (const coachId of new Set([antes.coachClienteId, antes.coachReceptorId])) {
+      if (coachId && mes && !antes.esCargaInicial && (await this.d.pagos.cuadreCerrado(actor.gimnasioId, coachId, mes))) {
+        throw new ErrorDeDominio("mes_cuadrado", "Ese mes ya está cuadrado con el coach; el pago ya no se puede anular.");
+      }
+    }
+    pago.anular(motivo);
+    await this.d.pagos.guardarAnulacion(pago, actor.usuarioId);
+    await this.d.auditoria.registrar({
+      gimnasioId: actor.gimnasioId,
+      usuarioId: actor.usuarioId,
+      accion: "pago.anulado",
+      entidad: "pago",
+      entidadId: pagoId,
+      antes: { estado: antes.estado, monto: antes.monto.centavos, periodo: `${antes.periodoDesde?.valor}/${antes.periodoHasta?.valor}`, comision: antes.comision?.centavos ?? null },
+      despues: { estado: "rechazado" },
+      motivo: motivo.trim(),
+    });
+  }
+}
+
+/** El coach reporta lo que entregó (queda por confirmar); la administración anota lo que recibió o lo que le pagó. */
+export class RegistrarEntrega {
+  constructor(private readonly d: DependenciasPagos) {}
+
+  async ejecutar(actor: Actor, s: { coachId?: string; sentido: SentidoEntrega; montoPesos: number; nota?: string }) {
+    const esAdministracion = await puede(this.d, actor, PERMISO_CUADRE);
+    if (!esAdministracion) await exigir(this.d, actor, PERMISO_REPORTAR);
+    const coachId = esAdministracion && s.coachId ? s.coachId : (await this.d.pagos.coachDelUsuario(actor.gimnasioId, actor.usuarioId))?.id;
+    if (!coachId) throw new ErrorDeDominio("coach_no_valido", "Elige un coach.");
+    if (!esAdministracion && s.sentido !== "a_administracion") throw new SinPermiso(PERMISO_CUADRE);
+    const monto = Dinero.dePesos(s.montoPesos);
+    const id = this.d.ids.nuevo();
+    const estado = esAdministracion ? ("confirmada" as const) : ("reportada" as const);
+    await this.d.pagos.guardarEntrega(
+      actor.gimnasioId,
+      { id, coachId, sentido: s.sentido, monto, fecha: hoyDe(this.d), estado, nota: s.nota?.trim() || null, reportadoPor: actor.usuarioId },
+      (cuenta) => validarEntrega(s.sentido, monto.centavos, cuenta),
+    );
+    await this.d.auditoria.registrar({
+      gimnasioId: actor.gimnasioId,
+      usuarioId: actor.usuarioId,
+      accion: `entrega.${estado}`,
+      entidad: "entrega_coach",
+      entidadId: id,
+      antes: null,
+      despues: { coachId, sentido: s.sentido, monto: monto.centavos },
+    });
+    return estado;
+  }
+}
+
+export class RevisarEntrega {
+  constructor(private readonly d: DependenciasPagos) {}
+
+  async ejecutar(actor: Actor, entregaId: string, decision: "confirmar" | "rechazar", motivo = "") {
+    await exigir(this.d, actor, PERMISO_CUADRE);
+    if (decision === "rechazar" && !motivo.trim()) throw new ErrorDeDominio("motivo_requerido", "Indica por qué se rechaza.");
+    const estado = decision === "confirmar" ? ("confirmada" as const) : ("rechazada" as const);
+    if (!(await this.d.pagos.revisarEntrega(actor.gimnasioId, entregaId, estado, motivo.trim() || null, actor.usuarioId, hoyDe(this.d)))) {
+      throw new ErrorDeDominio("entrega_revisada", "Esa entrega ya fue revisada.");
+    }
+    await this.d.auditoria.registrar({
+      gimnasioId: actor.gimnasioId,
+      usuarioId: actor.usuarioId,
+      accion: `entrega.${estado}`,
+      entidad: "entrega_coach",
+      entidadId: entregaId,
+      antes: { estado: "reportada" },
+      despues: { estado },
+      motivo: motivo.trim() || undefined,
+    });
+  }
+}
+
+/** Cierra el mes con un coach: se guarda la foto del cuadre, ya no se recalcula, y lo que faltaba se anota como entregado. */
 export class CerrarCuadre {
   constructor(private readonly d: DependenciasPagos) {}
 
@@ -200,7 +302,23 @@ export class CerrarCuadre {
     }
     const cuadre = cuadreDelMes(await this.d.pagos.confirmadosDelMes(actor.gimnasioId, mes), coachId, mes);
     const id = this.d.ids.nuevo();
-    await this.d.pagos.cerrarCuadre(actor.gimnasioId, { id, coachId, mes, cuadre, nota: nota.trim() || null, cerradoPor: actor.usuarioId });
+    const { alCierre, despues, porConfirmar } = await this.d.pagos.saldoAlCierre(actor.gimnasioId, coachId, mes);
+    if (porConfirmar) throw new ErrorDeDominio("entrega_pendiente", "Primero confirma o rechaza la entrega que reportó este coach.");
+    const falta = porLiquidar(alCierre, despues);
+    const liquidacion =
+      falta === 0
+        ? null
+        : {
+            id: this.d.ids.nuevo(),
+            coachId,
+            sentido: falta < 0 ? ("a_administracion" as const) : ("a_coach" as const),
+            monto: Dinero.deCentavos(Math.abs(falta)),
+            fecha: hoyDe(this.d),
+            estado: "confirmada" as const,
+            nota: `Cuadre de ${mes}`,
+            reportadoPor: actor.usuarioId,
+          };
+    await this.d.pagos.cerrarCuadre(actor.gimnasioId, { id, liquidacion, coachId, mes, cuadre, nota: nota.trim() || null, cerradoPor: actor.usuarioId });
     await this.d.auditoria.registrar({
       gimnasioId: actor.gimnasioId,
       usuarioId: actor.usuarioId,
@@ -208,7 +326,7 @@ export class CerrarCuadre {
       entidad: "cuadre_coach",
       entidadId: id,
       antes: null,
-      despues: { coachId, mes, comisiones: cuadre.comisiones.centavos, cobros: cuadre.cobrosEnMano.centavos, saldo: cuadre.saldoCentavos },
+      despues: { coachId, mes, comisiones: cuadre.comisiones.centavos, cobros: cuadre.cobrosEnMano.centavos, saldo: cuadre.saldoCentavos, liquidado: falta },
       motivo: nota.trim() || undefined,
     });
     return cuadre;

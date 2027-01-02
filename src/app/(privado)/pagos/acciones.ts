@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { MetodoPago, Receptor } from "@/modules/membresias/domain/Pago";
+import type { SentidoEntrega } from "@/modules/membresias/domain/Entregas";
 import type { TipoTarifa } from "@/modules/membresias/domain/Cuentas";
 import type { UnidadPlan } from "@/modules/membresias/domain/Plan";
 import { casosDePagos, casosDePesajes } from "../../_servidor/contenedor";
@@ -11,11 +12,11 @@ const texto = (datos: FormData, campo: string) => String(datos.get(campo) ?? "")
 const numero = (datos: FormData, campo: string) => Number(texto(datos, campo).replace(",", "."));
 
 function refrescar() {
-  ["/admin/pagos", "/admin/cuadre", "/coach/pagos", "/cliente"].forEach((r) => revalidatePath(r));
+  ["/admin", "/coach", "/admin/pagos", "/admin/cuadre", "/coach/pagos", "/cliente"].forEach((r) => revalidatePath(r));
   revalidatePath("/admin/clientes/[id]", "page");
 }
 
-/** La usan el coach (queda por confirmar) y la administración (queda confirmado). */
+/** La usan el coach (en efectivo a precio normal queda listo; lo demás, por confirmar) y la administración (queda confirmado). */
 export async function registrarPago(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const sesion = await requerirSesion("pago.reportar");
   const archivo = datos.get("comprobante");
@@ -24,6 +25,8 @@ export async function registrarPago(_: EstadoFormulario, datos: FormData): Promi
     const pago = await casosDePagos(sesion.permisos, sesion.zonaHoraria).registrar.ejecutar(sesion, {
       clienteId: texto(datos, "clienteId"),
       planId: texto(datos, "planId"),
+      cantidad: numero(datos, "cantidad") || 1,
+      promocion: texto(datos, "promocion"),
       montoPesos: numero(datos, "monto"),
       fechaPago: texto(datos, "fechaPago"),
       metodo: texto(datos, "metodo") as MetodoPago,
@@ -36,7 +39,7 @@ export async function registrarPago(_: EstadoFormulario, datos: FormData): Promi
         archivo instanceof File && archivo.size > 0 ? { contenido: new Uint8Array(await archivo.arrayBuffer()), tipo: archivo.type } : null,
     });
     refrescar();
-    return { ok: pago.estado === "confirmado" ? "Pago registrado y confirmado." : "Pago reportado. La administración lo confirmará." };
+    return { ok: pago.estado === "confirmado" ? "Pago registrado. La membresía ya está activa." : "Pago reportado. La administración lo confirmará." };
   } catch (e) {
     return { error: mensajeDeError(e), valores: { monto: texto(datos, "monto"), nota: texto(datos, "nota") } };
   }
@@ -52,6 +55,46 @@ export async function revisarPago(_: EstadoFormulario, datos: FormData): Promise
   }
   refrescar();
   return { ok: decision === "confirmar" ? "Confirmado." : "Rechazado." };
+}
+
+export async function anularPago(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion("pago.confirmar");
+  try {
+    await casosDePagos(sesion.permisos, sesion.zonaHoraria).anular.ejecutar(sesion, texto(datos, "pagoId"), texto(datos, "motivo"));
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  refrescar();
+  return { ok: "Pago anulado." };
+}
+
+/** El coach dice cuánto entregó; la administración anota lo que recibió o lo que le pagó. */
+export async function registrarEntrega(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion("pago.reportar");
+  try {
+    const estado = await casosDePagos(sesion.permisos, sesion.zonaHoraria).registrarEntrega.ejecutar(sesion, {
+      coachId: texto(datos, "coachId") || undefined,
+      sentido: (texto(datos, "sentido") === "a_coach" ? "a_coach" : "a_administracion") as SentidoEntrega,
+      montoPesos: numero(datos, "monto"),
+      nota: texto(datos, "nota"),
+    });
+    refrescar();
+    return { ok: estado === "confirmada" ? "Anotado." : "Listo. La administración confirma que lo recibió." };
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+}
+
+export async function revisarEntrega(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const sesion = await requerirSesion("cuadre.cerrar");
+  const decision = texto(datos, "decision") === "confirmar" ? "confirmar" : "rechazar";
+  try {
+    await casosDePagos(sesion.permisos, sesion.zonaHoraria).revisarEntrega.ejecutar(sesion, texto(datos, "entregaId"), decision, texto(datos, "motivo"));
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  refrescar();
+  return { ok: decision === "confirmar" ? "Recibido." : "Rechazado." };
 }
 
 export async function guardarPlan(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {

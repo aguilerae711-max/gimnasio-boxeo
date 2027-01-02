@@ -3,11 +3,12 @@ import { describirDuracion } from "@/modules/membresias/domain/Plan";
 import { Formulario } from "../../_ui/Formulario";
 import { Campo } from "../../_ui/piezas";
 import { registrarPago } from "./acciones";
+import { CamposMonto } from "./CamposMonto";
 
 const selector = "min-h-12 rounded-xl border border-[#2a2d36] bg-[#23262e] px-3 text-base text-texto";
 
 /**
- * Registrar o reportar un pago. La administración elige quién recibió el dinero y si es carga inicial;
+ * Registrar un pago. La administración elige quién recibió el dinero y si ya venía pagado de antes;
  * el coach solo dice si se lo pagaron a él o en la administración.
  */
 export function FormularioPago({
@@ -29,8 +30,9 @@ export function FormularioPago({
   if (vigentes.length === 0) {
     return <p className="text-sm text-texto-suave">Primero la administración debe crear un plan (por ejemplo, Mensualidad).</p>;
   }
+  const paraCobro = vigentes.map((p) => ({ id: p.id, nombre: p.nombre, duracion: describirDuracion(p), precioCentavos: p.precio.centavos }));
   return (
-    <Formulario accion={registrarPago} boton={esAdministracion ? "Registrar pago" : "Reportar pago"}>
+    <Formulario accion={registrarPago} boton={esAdministracion ? "Registrar pago" : "Registrar cobro"}>
       {clienteFijo ? (
         <input type="hidden" name="clienteId" value={clienteFijo} />
       ) : (
@@ -45,20 +47,7 @@ export function FormularioPago({
           </select>
         </label>
       )}
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-[#c9ccd3]">Plan</span>
-        <select name="planId" required className={selector}>
-          {vigentes.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nombre} · {describirDuracion(p)} · ${p.precio.centavos / 100}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="grid grid-cols-2 gap-2">
-        <Campo etiqueta="Monto ($)" name="monto" type="number" min={1} step={0.01} inputMode="decimal" defaultValue={vigentes[0].precio.centavos / 100} required />
-        <Campo etiqueta="Fecha del pago" name="fechaPago" type="date" max={hoy} defaultValue={hoy} required />
-      </div>
+      <CamposMonto planes={paraCobro} hoy={hoy} />
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-[#c9ccd3]">Método</span>
@@ -104,8 +93,8 @@ export function FormularioPago({
         <label className="flex items-start gap-3 rounded-xl bg-[#23262e] p-3 text-sm leading-relaxed text-[#c9ccd3]">
           <input type="checkbox" name="cargaInicial" value="si" className="mt-1 h-5 w-5 accent-[#d7263d]" />
           <span>
-            <b>Carga inicial</b>: pago vigente de un cliente que ya entrenaba antes del sistema. Lo deja activo, pero no genera comisión ni
-            cuenta como ingreso del mes. Acepta fechas antiguas.
+            <b>Ya venía pagado</b>: de antes de usar la app. Corre desde la fecha del pago, aunque sea de hace meses, y no genera comisión ni cuenta
+            como ingreso. Sirve para anualidades: pon 12 en «Cuántos».
           </span>
         </label>
       )}

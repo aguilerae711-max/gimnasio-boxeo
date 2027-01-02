@@ -82,7 +82,7 @@ export const AYUDA: SeccionDeAyuda[] = [
   {
     rol: "coach",
     nombre: "Coaches",
-    bienvenida: "Ve tus turnos con su rutina y sus clientes, arma tu plan del mes, reporta pagos y consulta el glosario.",
+    bienvenida: "Ve tus turnos con su rutina y sus clientes, arma tu plan del mes, cobra y consulta el glosario.",
     guias: [
       {
         titulo: "Ver tus turnos",
@@ -137,20 +137,28 @@ export const AYUDA: SeccionDeAyuda[] = [
         ],
       },
       {
-        titulo: "Reportar un pago",
+        titulo: "Cobrar a un cliente",
         pasos: [
           "Entra a Mis pagos.",
-          "Elige al cliente y el plan; el monto se llena solo y lo puedes corregir.",
-          "Indica si te pagó a ti o en la administración, y toma foto del comprobante.",
-          "Queda “por confirmar”. Cuando la administración lo confirma, se suma tu comisión.",
+          "Elige al cliente, el plan y cuántos paga; el monto se llena solo. Si cobras otro precio, escribe la promoción.",
+          "Si te pagó a ti en efectivo y a precio normal, queda listo: su membresía se activa y tú apartas tu comisión.",
+          "Con promoción, transferencia o tarjeta queda “por confirmar” hasta que la administración lo revise.",
         ],
       },
       {
-        titulo: "Tu cuenta del mes",
+        titulo: "Entregar lo que cobraste",
         pasos: [
-          "En Mis pagos ves tu comisión del mes y el dinero que cobraste tú.",
-          "Si cobraste más que tu comisión, entregas la diferencia; si no, la administración te paga.",
-          "Al terminar el mes, la administración lo marca como cuadrado.",
+          "En Mis pagos ves cuánto entregas: lo que cobraste menos tu comisión.",
+          "Entrégalo cada semana y toca Ya lo entregué; la administración confirma que lo recibió.",
+          "Si tus clientes pagaron en la administración, ahí mismo ves cuánto te pagan a ti.",
+        ],
+      },
+      {
+        titulo: "Usar el cronómetro",
+        pasos: [
+          "En Hoy, toca Cronómetro en tu turno. Si el turno tiene rutina, la lleva parte por parte; si no, eliges los rounds.",
+          "Suena al empezar, 10 segundos antes de acabar y al descansar. Al terminar una parte espera a que toques Sigue.",
+          "Puedes saltar o abrir otra parte en pausa. Si van tarde, Ajustar recorta lo que falta para salir a la hora.",
         ],
       },
       {
@@ -255,23 +263,25 @@ export const AYUDA: SeccionDeAyuda[] = [
         pasos: [
           "En Pagos, primero ves los reportados por los coaches: revisa el comprobante y toca Confirmar o Rechazar (con motivo).",
           "Para registrar un pago que recibiste tú, usa Registrar pago: queda confirmado de una vez.",
-          "Si lo cobró un coach, elige qué coach tiene el dinero; se cuadra a fin de mes.",
+          "Si lo cobró un coach, elige qué coach tiene el dinero; se suma a lo que debe entregar.",
           "La membresía corre desde la fecha del pago; si el cliente aún tenía días, sigue al terminar esos.",
+          "Para cobrar un año pon 12 en Cuántos. Si el precio es otro, escribe la promoción.",
+          "Si te equivocaste, abre la ficha del cliente → Pagos → Anular. No se borra: queda con su motivo.",
         ],
       },
       {
-        titulo: "Alta de clientes actuales (carga inicial)",
+        titulo: "Clientes que ya venían pagando",
         pasos: [
-          "Registra su pago vigente con su fecha real y marca Carga inicial.",
+          "Registra su pago vigente con su fecha real y marca Ya venía pagado. Una anualidad va con 12 en Cuántos y, si tuvo descuento, su promoción.",
           "Queda activo hasta donde cubre ese pago, pero no genera comisión ni cuenta como ingreso del mes.",
         ],
       },
       {
-        titulo: "Cuadre mensual",
+        titulo: "Entregas y cuadre",
         pasos: [
-          "En Cuadre ves, por coach, su comisión del mes contra el dinero que cobró él.",
-          "Si cobró de más, te entrega la diferencia; si no, tú le pagas.",
-          "Cuando el mes termina y quedan a mano, toca Marcar cuadrado. Queda registrado y ya no cambia.",
+          "En Cuadre, Pendiente hoy dice cuánto debe entregar cada coach o cuánto se le debe. A los 7 días o al juntar $3,000 avisa que ya toca.",
+          "Cuando te entregue, confírmalo o toca Lo recibí; si tú le pagas, Ya le pagué.",
+          "Al terminar el mes, toca Marcar cuadrado: lo que falte de ese mes queda como entregado y ya no cambia.",
         ],
       },
       {

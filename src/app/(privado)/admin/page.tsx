@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EntregasPorConfirmar } from "../pagos/Entregas";
 import { DIAS_AVISO_ANTICIPADO, situacionDePago } from "@/modules/membresias/domain/Cuentas";
 import { horaEn } from "@/modules/operacion/domain/Horario";
 import { esMenorDeEdad } from "@/shared/domain/Edad";
@@ -25,7 +26,7 @@ export default async function Hoy() {
   const siguiente = Fecha.de(`${hoy.mes}-01`).sumarMeses(1).mes;
   const pagos = casosDePagos(sesion.permisos, sesion.zonaHoraria);
   const biblioteca = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
-  const [calendario, sparring, registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso] = await Promise.all([
+  const [calendario, sparring, registros, clientes, solicitudes, agendadas, aspirantes, porConfirmar, periodos, planesMes, planesSiguiente, cambiosPeso, entregas] = await Promise.all([
     datosCalendario(sesion, { meses: [hoy.mes], conClientes: true }),
     casosDeSparring(sesion.permisos).consultas.lista(sesion.gimnasioId),
     casosDeClientes().consultas.delGimnasio(sesion.gimnasioId, "pendiente"),
@@ -38,7 +39,9 @@ export default async function Hoy() {
     tiene("plan.aprobar") ? biblioteca.consultas.planesDelMes(sesion.gimnasioId, hoy.mes) : [],
     tiene("plan.aprobar") ? biblioteca.consultas.planesDelMes(sesion.gimnasioId, siguiente) : [],
     casosDePesajes(sesion.permisos, sesion.zonaHoraria).cambios(sesion.gimnasioId),
+    tiene("cuadre.cerrar") ? pagos.consultas.entregas(sesion.gimnasioId) : [],
   ]);
+  const entregasPorConfirmar = entregas.filter((e) => e.estado === "reportada");
   // Avances de peso del último mes que merecen una felicitación (bajar o subir lo deciden con su coach).
   const haceUnMes = hoy.sumarDias(-31);
   const paraFelicitar = cambiosPeso
@@ -57,7 +60,7 @@ export default async function Hoy() {
   ];
   const enlaceRegistro = `${await direccionPublica()}/registro`;
   const permisosPorRecibir = sparring.filter((p) => p.conPermiso && !p.recibido);
-  const total = permisosPorRecibir.length + registros.length + solicitudes.length + agendadas.length + aspirantes.length + porConfirmar.length + planesPorRevisar.length + porVencer.length;
+  const total = entregasPorConfirmar.length + permisosPorRecibir.length + registros.length + solicitudes.length + agendadas.length + aspirantes.length + porConfirmar.length + planesPorRevisar.length + porVencer.length;
 
   const diaDeHoy = new Date(`${hoy.valor}T12:00:00Z`).getUTCDay();
   const turnosDeHoy = calendario.dias.includes(diaDeHoy) ? calendario.meses[0].turnos.filter((t) => t.dia === diaDeHoy) : [];
@@ -127,6 +130,12 @@ export default async function Hoy() {
           <Link href="/admin/pagos" className={`${BOTON.secundario} mt-3`}>
             Revisar y confirmar
           </Link>
+        </Desplegable>
+      )}
+
+      {entregasPorConfirmar.length > 0 && (
+        <Desplegable titulo="Entregas de coaches" cuenta={entregasPorConfirmar.length} alerta>
+          <EntregasPorConfirmar entregas={entregasPorConfirmar} />
         </Desplegable>
       )}
 

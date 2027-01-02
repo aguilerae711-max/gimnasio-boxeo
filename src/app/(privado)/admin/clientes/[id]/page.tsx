@@ -10,7 +10,7 @@ import { ResultadosPorPilar } from "../../../../_ui/Resultados";
 import { EstadoMembresia, fechaCorta, pesos } from "../../../../_ui/formato";
 import { PanelPeso } from "../../../../_ui/PanelPeso";
 import { FormularioPago } from "../../../pagos/FormularioPago";
-import { registrarPesaje } from "../../../pagos/acciones";
+import { anularPago, registrarPesaje } from "../../../pagos/acciones";
 import { EstadoSparring, FotoPermiso } from "../../../../_ui/Sparring";
 import { quitarPermiso } from "../../../sparring/acciones";
 import { reiniciarPuntoDePartida } from "../../evaluacion/acciones";
@@ -148,14 +148,25 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
               <li key={p.id} className="flex justify-between gap-2 py-2">
                 <span>
                   {fechaCorta(p.fechaPago)} · {pesos(p.montoCentavos)} · {p.plan}
+                  {p.cantidad > 1 ? ` × ${p.cantidad}` : ""}
                   <span className="block text-xs text-texto-suave">
                     {p.periodoDesde
                       ? `cubre ${fechaCorta(p.periodoDesde)} – ${fechaCorta(p.periodoHasta)}`
                       : p.estado === "reportado"
                         ? "por confirmar"
                         : `rechazado: ${p.motivoRechazo}`}
-                    {p.esCargaInicial ? " · carga inicial" : ""}
+                    {p.esCargaInicial ? " · ya venía pagado" : ""}
+                    {p.promocion ? ` · ${p.promocion}` : ""}
                   </span>
+                  {p.estado === "confirmado" && sesion.permisos.includes("pago.confirmar") && (
+                    <details className="text-xs">
+                      <summary className="inline-flex min-h-8 cursor-pointer items-center text-texto-suave">Anular</summary>
+                      <Formulario accion={anularPago} boton="Anular este pago" variante="secundario" className="gap-2!">
+                        <input type="hidden" name="pagoId" value={p.id} />
+                        <Campo etiqueta="Motivo" name="motivo" required maxLength={120} />
+                      </Formulario>
+                    </details>
+                  )}
                 </span>
                 {p.tieneComprobante && (
                   <a href={`/api/comprobantes/${p.id}`} target="_blank" rel="noreferrer">

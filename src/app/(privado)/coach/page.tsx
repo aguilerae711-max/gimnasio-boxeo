@@ -9,7 +9,7 @@ import { BOTON_WHATSAPP, fechaCorta, textoVencimiento, whatsapp } from "../../_u
 import { direccionPublica, requerirSesion } from "../../_servidor/sesion";
 import { CopiarEnlace } from "../../_ui/CopiarEnlace";
 import { EstadoSparring, FotoPermiso } from "../../_ui/Sparring";
-import { Desplegable, Estado, Filas, Tarjeta, Titulo, Vacio } from "../../_ui/piezas";
+import { BOTON, Desplegable, Estado, Filas, Tarjeta, Titulo, Vacio } from "../../_ui/piezas";
 
 /** Día de la semana (0 = domingo) en la zona del gimnasio. */
 const diaDeHoy = (zona: string) => new Date(`${Fecha.hoyEn(zona, new Date()).valor}T12:00:00Z`).getUTCDay();
@@ -63,8 +63,9 @@ export default async function HoyCoach() {
   const deHoy = turnos.filter((t) => t.diaSemana === hoy);
   // Si hoy no hay turno, el siguiente de la semana.
   const proximo = deHoy.length === 0 ? [...turnos].sort((a, b) => ((a.diaSemana - hoy + 7) % 7) - ((b.diaSemana - hoy + 7) % 7))[0] : null;
+  const rutinaIdDe = (t: (typeof turnos)[number]) => plan?.asignaciones.get(claveTurno(t.diaSemana, t.franjaId));
   const rutinaDe = (t: (typeof turnos)[number]) => {
-    const id = plan?.asignaciones.get(claveTurno(t.diaSemana, t.franjaId));
+    const id = rutinaIdDe(t);
     return id ? nombresRutinas.get(id) : null;
   };
   const porAprobar = clientes.filter((c) => c.estado === "pendiente").length;
@@ -86,6 +87,9 @@ export default async function HoyCoach() {
             ) : (
               <p className="mt-1 text-sm text-texto-suave">La administración te asigna tus turnos en el horario.</p>
             )}
+            <Link href="/coach/cronometro" className={`${BOTON.secundario} mt-3`}>
+              Cronómetro
+            </Link>
           </>
         ) : (
           <div className="flex flex-col divide-y divide-borde">
@@ -112,6 +116,9 @@ export default async function HoyCoach() {
                       <span className="text-texto-suave">Sin rutina para este turno. <Link href="/coach/rutinas">Elegirla</Link></span>
                     )}
                   </p>
+                  <Link href={`/coach/cronometro${rutinaIdDe(t) ? `?rutina=${rutinaIdDe(t)}&fin=${franja.fin}` : ""}`} className={`${BOTON.secundario} mt-3`}>
+                    Cronómetro
+                  </Link>
                   <p className="mt-3 text-xs text-texto-suave">
                     {enTurno.length}
                     {t.cupoMax ? ` de ${t.cupoMax}` : ""} {enTurno.length === 1 ? "cliente" : "clientes"}

@@ -33,6 +33,9 @@ const nuevoPago = (extra: Partial<Parameters<typeof Pago.nuevo>[0]> = {}, hoy = 
       coachClienteId: "mike",
       planId: "mensual",
       monto: pesos(600),
+      cantidad: 1,
+      precioLista: pesos(600),
+      promocion: null,
       fechaPago: f("2026-11-15"),
       metodo: "efectivo",
       recibidoPor: "coach",
@@ -70,6 +73,29 @@ describe("pago", () => {
     const pago = nuevoPago({ esCargaInicial: true, fechaPago: f("2026-08-01"), recibidoPor: "administracion", coachReceptorId: null });
     pago.confirmar(f("2026-11-20"), mensual, null, politica);
     expect(pago.instantanea().comision?.centavos).toBe(0);
+  });
+
+  it("doce mensualidades cubren un año; con descuento hay que decir la promoción y la comisión sale de lo cobrado", () => {
+    expect(() => nuevoPago({ cantidad: 12, precioLista: pesos(7200), monto: pesos(6000) })).toThrow(/promoción/);
+    const pago = nuevoPago({ cantidad: 12, precioLista: pesos(7200), monto: pesos(6000), promocion: " Anualidad " });
+    pago.confirmar(f("2026-11-20"), mensual, null, politica);
+    const p = pago.instantanea();
+    expect([p.periodoHasta?.valor, p.promocion, p.comision?.centavos]).toEqual(["2027-11-14", "Anualidad", 300000]);
+  });
+
+  it("lo que ya venía pagado corre desde su fecha aunque haya pagos más nuevos", () => {
+    const pago = nuevoPago({ esCargaInicial: true, fechaPago: f("2026-08-01") });
+    pago.confirmar(f("2026-11-20"), mensual, f("2026-12-14"), politica);
+    expect(pago.instantanea().periodoHasta?.valor).toBe("2026-08-31");
+  });
+
+  it("un pago confirmado se anula con motivo y deja de contar", () => {
+    const pago = nuevoPago();
+    expect(() => pago.anular("x")).toThrow(/confirmados/);
+    pago.confirmar(f("2026-11-20"), mensual, null, politica);
+    expect(() => pago.anular(" ")).toThrow(/por qué/);
+    pago.anular("Era de otro cliente");
+    expect(pago.instantanea()).toMatchObject({ estado: "rechazado", periodoHasta: null, comision: null });
   });
 
   it("no acepta pagos futuros ni de hace más de 60 días sin ser carga inicial", () => {

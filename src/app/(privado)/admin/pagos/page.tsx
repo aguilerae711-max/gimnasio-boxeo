@@ -46,9 +46,15 @@ export default async function PagosAdmin() {
                     {p.cliente} · {pesos(p.montoCentavos)}
                   </p>
                   <p className="text-sm text-texto-suave">
-                    {p.plan} · pagó el {fechaCorta(p.fechaPago)} · {METODO[p.metodo]} · {p.receptor ? `lo tiene Coach ${p.receptor}` : "en administración"} · reportó{" "}
+                    {p.plan}{p.cantidad > 1 ? ` × ${p.cantidad}` : ""} · pagó el {fechaCorta(p.fechaPago)} · {METODO[p.metodo]} · {p.receptor ? `lo tiene Coach ${p.receptor}` : "en administración"} · reportó{" "}
                     {p.reportadoPor}
                   </p>
+                  {p.promocion && (
+                    <p className="text-sm text-[#f1d9a8]">
+                      {p.promocion}
+                      {p.precioListaCentavos ? ` · precio normal ${pesos(p.precioListaCentavos)}` : ""}
+                    </p>
+                  )}
                   {p.tieneComprobante && (
                     <a href={`/api/comprobantes/${p.id}`} target="_blank" rel="noreferrer" className="text-sm">
                       Ver comprobante
@@ -123,11 +129,14 @@ export default async function PagosAdmin() {
                 {recientes.map((p) => (
                   <tr key={p.id}>
                     <td className="py-2">{p.cliente}</td>
-                    <td>{pesos(p.montoCentavos)}</td>
+                    <td title={p.promocion ?? undefined}>
+                      {pesos(p.montoCentavos)}
+                      {p.promocion && <span className="block text-xs text-[#f1d9a8]">{p.promocion}</span>}
+                    </td>
                     <td>{fechaCorta(p.fechaPago)}</td>
                     <td>{p.periodoDesde ? `${fechaCorta(p.periodoDesde)} – ${fechaCorta(p.periodoHasta)}` : "—"}</td>
                     <td>{p.receptor ? `Coach ${p.receptor}` : "Administración"}</td>
-                    <td>{p.esCargaInicial ? "carga inicial" : p.comisionCentavos !== null ? `${pesos(p.comisionCentavos)} · ${p.coachCliente}` : "—"}</td>
+                    <td>{p.esCargaInicial ? "ya venía pagado" : p.comisionCentavos !== null ? `${pesos(p.comisionCentavos)} · ${p.coachCliente}` : "—"}</td>
                     <td>
                       <Estado
                         valor={p.estado === "confirmado" ? "activo" : p.estado === "reportado" ? "pendiente" : "rechazado"}

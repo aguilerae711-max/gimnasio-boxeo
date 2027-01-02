@@ -7,6 +7,22 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.34.0] - 2027-01-01 · Cobros y cronómetro
+
+### Agregado
+
+- **Cobro del coach en efectivo**: a precio normal queda listo al momento; la membresía se activa y el coach aparta su comisión.
+- **Entregas**: el coach ve cuánto debe entregar y lo reporta; la administración confirma. Avisa a los 7 días o al juntar $3,000.
+- **Cuántos** planes paga el cliente (12 mensualidades cubren un año) y la **promoción** cuando el precio es otro.
+- **Anular** un pago registrado por error, con motivo. No se borra.
+- El cliente ve su último pago y quién lo recibió.
+- **Cronómetro** para el coach, desde su turno: por rounds o siguiendo su rutina parte por parte. Si van tarde, recorta lo que falta para salir a la hora.
+
+### Cambiado
+
+- «Carga inicial» ahora se llama «Ya venía pagado» y corre siempre desde la fecha del pago, para anotar anualidades y pagos anteriores.
+- El cuadre muestra lo pendiente a hoy. Al cerrar un mes, lo que faltaba queda como entregado.
+
 ## [0.33.0] - 2027-01-01 · Línea de ataque
 
 ### Cambiado

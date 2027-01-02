@@ -62,7 +62,7 @@ import { Archivar, CancelarInscripcion, Inscribirse, Publicar } from "@/modules/
 import { ConsultasNovedades, NovedadesPostgres } from "@/modules/novedades/infrastructure/NovedadesPostgres";
 import { ConsultasEvaluacion, EvaluacionesPostgres } from "@/modules/evaluacion/infrastructure/EvaluacionesPostgres";
 import { ConsultasPesajes, cambiosDePeso, PesajesPostgres } from "@/modules/evaluacion/infrastructure/PesajesPostgres";
-import { CambiarTarifaSistema, CerrarCuadre, GuardarPlan, RegistrarPago, RevisarPago } from "@/modules/membresias/application/Pagos";
+import { AnularPago, RegistrarEntrega, RevisarEntrega, CambiarTarifaSistema, CerrarCuadre, GuardarPlan, RegistrarPago, RevisarPago } from "@/modules/membresias/application/Pagos";
 import { ConsultasPagos, PagosPostgres } from "@/modules/membresias/infrastructure/PagosPostgres";
 import { CancelarLlave, ConsultarSeguimiento, CrearLlave } from "@/modules/seguimiento/application/Conexion";
 import { SeguimientoPostgres } from "@/modules/seguimiento/infrastructure/SeguimientoPostgres";
@@ -216,6 +216,9 @@ export function casosDePagos(permisos: readonly string[], zonaHoraria: string) {
     guardarPlan: new GuardarPlan(d),
     registrar: new RegistrarPago(d, almacenamientoDelEntorno()),
     revisar: new RevisarPago(d),
+    anular: new AnularPago(d),
+    registrarEntrega: new RegistrarEntrega(d),
+    revisarEntrega: new RevisarEntrega(d),
     cerrarCuadre: new CerrarCuadre(d),
     cambiarTarifa: new CambiarTarifaSistema(d),
   };

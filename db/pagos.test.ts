@@ -9,8 +9,9 @@ import { ClientesPostgres } from "@/modules/clientes/infrastructure/ClientesPost
 import { RegistrarPesaje } from "@/modules/evaluacion/application/Pesajes";
 import { estadoCorporal } from "@/modules/evaluacion/domain/Composicion";
 import { ConsultasPesajes, PesajesPostgres } from "@/modules/evaluacion/infrastructure/PesajesPostgres";
-import { CambiarTarifaSistema, CerrarCuadre, GuardarPlan, RegistrarPago, RevisarPago, type DependenciasPagos } from "@/modules/membresias/application/Pagos";
+import { AnularPago, RegistrarEntrega, RevisarEntrega, CambiarTarifaSistema, CerrarCuadre, GuardarPlan, RegistrarPago, RevisarPago, type DependenciasPagos } from "@/modules/membresias/application/Pagos";
 import { cargoDelSistema, cuadreDelMes, estadoMembresia, ingresosDelMes } from "@/modules/membresias/domain/Cuentas";
+import { saldoDe } from "@/modules/membresias/domain/Entregas";
 import { ConsultasPagos, PagosPostgres } from "@/modules/membresias/infrastructure/PagosPostgres";
 import { RepositorioAcuerdosComisionPostgres } from "@/modules/membresias/infrastructure/RepositorioAcuerdosComisionPostgres";
 import { Fecha } from "@/shared/domain/Fecha";
@@ -147,6 +148,50 @@ describe("pagos, cuadre y pesajes en Postgres", () => {
     expect(e.division?.nombre).toBe("Supergallo");
     expect([e.cambioAnterior, e.cambioTotal, e.estaturaCm]).toEqual([-2.2, -2.2, 163]);
     await expect(new RegistrarPesaje({ repositorio: new PesajesPostgres(sql), autorizacion: autorizacionConPermisos([]), auditoria: new AuditoriaPostgres(sql), reloj: { ahora: () => ahora }, ids: idsAleatorios }, "America/Mexico_City").ejecutar(mike, { clienteId: ana, fecha: "2026-12-01", pesoKg: 50, estaturaCm: null, origen: "imprevista" })).rejects.toThrow(/permiso/);
+  });
+
+  it("Mike cobra en efectivo a precio normal: queda listo, aparta su comisión y entrega el resto", async () => {
+    await enGimnasio(sql, GIMNASIO, (tx) => tx`UPDATE cliente SET estado = 'activo' WHERE id = ${ana}`);
+    const repo = new PagosPostgres(sql);
+    const saldo = async () => saldoDe((await repo.cuentas(GIMNASIO)).get(coachMike)!);
+    // El cierre de noviembre dejó todo liquidado.
+    expect(await saldo()).toBe(0);
+    const cobro = { clienteId: ana, planId, montoPesos: 600, fechaPago: "2026-12-02", metodo: "efectivo" as const, recibidoPor: "coach" as const };
+    const cobrar = new RegistrarPago(deps(["pago.reportar"]), archivos);
+    const pago = await cobrar.ejecutar(mike, cobro);
+    expect(pago.instantanea()).toMatchObject({ estado: "confirmado", cantidad: 1 });
+    expect(await saldo()).toBe(-30000);
+    await expect(cobrar.ejecutar(mike, cobro)).rejects.toThrow(/pago igual/);
+
+    const entregar = new RegistrarEntrega(deps(["pago.reportar"]));
+    await expect(entregar.ejecutar(mike, { sentido: "a_administracion", montoPesos: 400 })).rejects.toThrow(/pendiente/);
+    await expect(entregar.ejecutar(mike, { sentido: "a_coach", montoPesos: 10 })).rejects.toThrow(/permiso/);
+    expect(await entregar.ejecutar(mike, { sentido: "a_administracion", montoPesos: 300 })).toBe("reportada");
+    await expect(entregar.ejecutar(mike, { sentido: "a_administracion", montoPesos: 300 })).rejects.toThrow(/nada pendiente/);
+    expect(await saldo()).toBe(-30000);
+    const [entrega] = await new ConsultasPagos(sql).entregas(GIMNASIO, { coachId: coachMike });
+    await expect(new RevisarEntrega(deps(["pago.reportar"])).ejecutar(mike, entrega.id, "confirmar")).rejects.toThrow(/permiso/);
+    await new RevisarEntrega(deps(ADMIN)).ejecutar(admin, entrega.id, "confirmar");
+    await expect(new RevisarEntrega(deps(ADMIN)).ejecutar(admin, entrega.id, "confirmar")).rejects.toThrow(/ya fue revisada/);
+    expect(await saldo()).toBe(0);
+  });
+
+  it("con promoción, la anualidad que cobra Mike espera a la administración; anularla la deja sin contar", async () => {
+    const promo = { clienteId: ana, planId, cantidad: 12, montoPesos: 6000, fechaPago: "2026-12-01", metodo: "efectivo" as const, recibidoPor: "coach" as const };
+    const cobrar = new RegistrarPago(deps(["pago.reportar"]), archivos);
+    await expect(cobrar.ejecutar(mike, promo)).rejects.toThrow(/promoción/);
+    const pago = await cobrar.ejecutar(mike, { ...promo, promocion: "Anualidad" });
+    expect(pago.estado).toBe("reportado");
+    const confirmado = await new RevisarPago(deps(ADMIN)).ejecutar(admin, pago.id, "confirmar");
+    // Sigue al terminar los dos meses que ya tenía pagados.
+    expect(confirmado.instantanea()).toMatchObject({ periodoDesde: Fecha.de("2027-01-18"), periodoHasta: Fecha.de("2028-01-17") });
+    await expect(new AnularPago(deps(["pago.reportar"])).ejecutar(mike, pago.id, "x")).rejects.toThrow(/permiso/);
+    await new AnularPago(deps(ADMIN)).ejecutar(admin, pago.id, "Era de otro cliente");
+    const lista = await new ConsultasPagos(sql).delCliente(GIMNASIO, ana);
+    expect(lista.find((p) => p.id === pago.id)).toMatchObject({ estado: "rechazado", periodoHasta: null, promocion: "Anualidad", precioListaCentavos: 720000 });
+    const deNoviembre = lista.find((p) => p.fechaPago === "2026-11-18")!;
+    await expect(new AnularPago(deps(ADMIN)).ejecutar(admin, deNoviembre.id, "x")).rejects.toThrow(/cuadrado/);
+    await expect(enGimnasio(sql, GIMNASIO, (tx) => tx`DELETE FROM entrega_coach`)).rejects.toThrow(/permission denied/);
   });
 
   it("la app no puede borrar pagos (solo rechazarlos)", async () => {
