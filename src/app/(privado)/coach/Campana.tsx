@@ -20,7 +20,9 @@ const TRABAJO = [60, 120, 180];
 const DESCANSO = [30, 60];
 
 /** Un toque real de campana de box (Freesound 571096, de TRP, dominio público CC0). */
-const GRABACION = "/marca/campana.mp3";
+const CAMPANA = "/marca/campana.mp3";
+/** Tres golpes reales de dos tablas, a 10 segundos del final (VSCO 2 CE, slapstick, dominio público CC0). */
+const TABLAS = "/marca/tablas.mp3";
 
 /** Cada golpe sale un poco distinto, como con la mano: [segundo, velocidad, volumen]. */
 const EMPIEZA = [[0, 1, 1]] as const;
@@ -29,42 +31,26 @@ const TERMINA = [[0, 1, 0.95], [0.5, 1.002, 0.88], [1, 0.998, 1]] as const;
 interface Sonido {
   audio: AudioContext;
   campana: Promise<AudioBuffer | null>;
+  tablas: Promise<AudioBuffer | null>;
 }
 
-const cargar = (audio: AudioContext) =>
-  fetch(GRABACION)
+const cargar = (audio: AudioContext, grabacion: string) =>
+  fetch(grabacion)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
     .then((b) => audio.decodeAudioData(b))
     .catch(() => null);
 
-function golpe(audio: AudioContext, salida: AudioNode, campana: AudioBuffer, t: number, velocidad: number, volumen: number) {
+function golpe(audio: AudioContext, salida: AudioNode, grabacion: AudioBuffer, t: number, velocidad: number, volumen: number) {
   const toque = audio.createBufferSource();
   const nivel = audio.createGain();
-  toque.buffer = campana;
+  toque.buffer = grabacion;
   toque.playbackRate.value = velocidad;
   nivel.gain.value = volumen;
   toque.connect(nivel).connect(salida);
   toque.start(t);
 }
 
-/** Las tablillas que avisan los últimos 10 segundos. */
-function tablilla(audio: AudioContext, salida: AudioNode, t: number) {
-  const ruido = audio.createBufferSource();
-  const muestras = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.05), audio.sampleRate);
-  const datos = muestras.getChannelData(0);
-  for (let i = 0; i < datos.length; i++) datos[i] = (Math.random() * 2 - 1) * Math.exp(-i / (datos.length / 6));
-  ruido.buffer = muestras;
-  const filtro = audio.createBiquadFilter();
-  filtro.type = "bandpass";
-  filtro.frequency.value = 1900;
-  filtro.Q.value = 2.5;
-  const nivel = audio.createGain();
-  nivel.gain.value = 3;
-  ruido.connect(filtro).connect(nivel).connect(salida);
-  ruido.start(t);
-}
-
-/** Como en el ring: una campanada para empezar, tres para terminar y tablillas a los 10 segundos. */
+/** Como en el ring: una campanada para empezar, tres para terminar y tres golpes de tablas a los 10 segundos. */
 function sonar(sonido: Sonido | null, tipo: "empieza" | "termina" | "aviso") {
   navigator.vibrate?.(tipo === "aviso" ? [60, 60, 60, 60, 60] : tipo === "empieza" ? 500 : [250, 120, 250, 120, 250]);
   if (!sonido) return;
@@ -72,7 +58,7 @@ function sonar(sonido: Sonido | null, tipo: "empieza" | "termina" | "aviso") {
   const salida = audio.createDynamicsCompressor();
   salida.connect(audio.destination);
   if (tipo === "aviso") {
-    [0.02, 0.18, 0.34].forEach((s) => tablilla(audio, salida, audio.currentTime + s));
+    void sonido.tablas.then((tablas) => tablas && golpe(audio, salida, tablas, audio.currentTime + 0.02, 1, 1));
     return;
   }
   void sonido.campana.then((campana) => {
@@ -198,12 +184,13 @@ export function Campana({ programa, hayPrograma }: { programa: EnPrograma | null
   const prenderAudio = () => {
     if (!audio.current) {
       const nuevo = new AudioContext();
-      audio.current = { audio: nuevo, campana: cargar(nuevo) };
+      audio.current = { audio: nuevo, campana: cargar(nuevo, CAMPANA), tablas: cargar(nuevo, TABLAS) };
     }
     const actual = audio.current;
     void actual.audio.resume();
     // Si no cargó (sin señal), el siguiente toque lo intenta otra vez.
-    void actual.campana.then((c) => c ?? (actual.campana = cargar(actual.audio)));
+    void actual.campana.then((c) => c ?? (actual.campana = cargar(actual.audio, CAMPANA)));
+    void actual.tablas.then((c) => c ?? (actual.tablas = cargar(actual.audio, TABLAS)));
   };
   const volverAEmpezar = () => {
     setCorrido(0);

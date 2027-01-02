@@ -7,6 +7,12 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.36.3] - 2027-01-01 · Aviso de 10 segundos más fuerte
+
+### Cambiado
+
+- El aviso de los últimos 10 segundos suena con tablas de madera reales y se oye casi tan fuerte como la campana.
+
 ## [0.36.2] - 2027-01-01 · Campana libre de 12 rounds
 
 ### Cambiado
