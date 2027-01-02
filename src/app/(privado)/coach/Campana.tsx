@@ -19,21 +19,32 @@ const AVISO = 10;
 const TRABAJO = [60, 120, 180];
 const DESCANSO = [30, 60];
 
-/** Armónicos de una campana de bronce: [proporción, volumen, segundos que tarda en apagarse]. */
-const BRONCE = [[0.5, 0.25, 2.6], [1, 1, 2.2], [1.19, 0.5, 1.6], [1.5, 0.35, 1.2], [2, 0.6, 1.1], [2.74, 0.4, 0.7], [3.76, 0.25, 0.45], [5.4, 0.15, 0.25]] as const;
+/** Un toque real de campana de box (Freesound 571096, de TRP, dominio público CC0). */
+const GRABACION = "/marca/campana.mp3";
 
-function golpe(audio: AudioContext, salida: AudioNode, t: number) {
-  for (const [proporcion, volumen, dura] of BRONCE) {
-    const onda = audio.createOscillator();
-    const nivel = audio.createGain();
-    onda.frequency.value = 720 * proporcion;
-    nivel.gain.setValueAtTime(0, t);
-    nivel.gain.linearRampToValueAtTime(volumen * 0.5, t + 0.004);
-    nivel.gain.exponentialRampToValueAtTime(0.0005, t + dura);
-    onda.connect(nivel).connect(salida);
-    onda.start(t);
-    onda.stop(t + dura);
-  }
+/** Cada golpe sale un poco distinto, como con la mano: [segundo, velocidad, volumen]. */
+const EMPIEZA = [[0, 1, 1]] as const;
+const TERMINA = [[0, 1, 0.95], [0.5, 1.002, 0.88], [1, 0.998, 1]] as const;
+
+interface Sonido {
+  audio: AudioContext;
+  campana: Promise<AudioBuffer | null>;
+}
+
+const cargar = (audio: AudioContext) =>
+  fetch(GRABACION)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => audio.decodeAudioData(b))
+    .catch(() => null);
+
+function golpe(audio: AudioContext, salida: AudioNode, campana: AudioBuffer, t: number, velocidad: number, volumen: number) {
+  const toque = audio.createBufferSource();
+  const nivel = audio.createGain();
+  toque.buffer = campana;
+  toque.playbackRate.value = velocidad;
+  nivel.gain.value = volumen;
+  toque.connect(nivel).connect(salida);
+  toque.start(t);
 }
 
 /** Las tablillas que avisan los últimos 10 segundos. */
@@ -54,14 +65,21 @@ function tablilla(audio: AudioContext, salida: AudioNode, t: number) {
 }
 
 /** Como en el ring: una campanada para empezar, tres para terminar y tablillas a los 10 segundos. */
-function sonar(audio: AudioContext | null, tipo: "empieza" | "termina" | "aviso") {
+function sonar(sonido: Sonido | null, tipo: "empieza" | "termina" | "aviso") {
   navigator.vibrate?.(tipo === "aviso" ? [60, 60, 60, 60, 60] : tipo === "empieza" ? 500 : [250, 120, 250, 120, 250]);
-  if (!audio) return;
+  if (!sonido) return;
+  const { audio } = sonido;
   const salida = audio.createDynamicsCompressor();
   salida.connect(audio.destination);
-  const t = audio.currentTime + 0.02;
-  if (tipo === "aviso") [0, 0.16, 0.32].forEach((s) => tablilla(audio, salida, t + s));
-  else (tipo === "empieza" ? [0] : [0, 0.42, 0.84]).forEach((s) => golpe(audio, salida, t + s));
+  if (tipo === "aviso") {
+    [0.02, 0.18, 0.34].forEach((s) => tablilla(audio, salida, audio.currentTime + s));
+    return;
+  }
+  void sonido.campana.then((campana) => {
+    if (!campana) return;
+    const t = audio.currentTime + 0.02;
+    (tipo === "empieza" ? EMPIEZA : TERMINA).forEach(([s, velocidad, volumen]) => golpe(audio, salida, campana, t + s, velocidad, volumen));
+  });
 }
 
 /** La pantalla no se apaga mientras corre. */
@@ -131,7 +149,7 @@ export function Campana({ programa, hayPrograma }: { programa: EnPrograma | null
   const enPrograma = hayPrograma && !libre;
   const [sonido, setSonido] = useState(false);
   const [golpes, setGolpes] = useState(0);
-  const audio = useRef<AudioContext | null>(null);
+  const audio = useRef<Sonido | null>(null);
 
   // Modo libre. Se guarda desde cuándo corre: así no se atrasa aunque el teléfono se duerma.
   const [rounds, setRounds] = useState(6);
@@ -178,8 +196,14 @@ export function Campana({ programa, hayPrograma }: { programa: EnPrograma | null
   }, [porAcabar, activa]);
 
   const prenderAudio = () => {
-    audio.current ??= new AudioContext();
-    void audio.current.resume();
+    if (!audio.current) {
+      const nuevo = new AudioContext();
+      audio.current = { audio: nuevo, campana: cargar(nuevo) };
+    }
+    const actual = audio.current;
+    void actual.audio.resume();
+    // Si no cargó (sin señal), el siguiente toque lo intenta otra vez.
+    void actual.campana.then((c) => c ?? (actual.campana = cargar(actual.audio)));
   };
   const volverAEmpezar = () => {
     setCorrido(0);

@@ -7,6 +7,12 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.36.1] - 2027-01-01 · Campana de verdad
+
+### Cambiado
+
+- La campana suena con la grabación de una campana de box real, en vez de un sonido generado.
+
 ## [0.36.0] - 2027-01-01 · Campana, turno en curso y nivel de las rutinas
 
 ### Agregado
