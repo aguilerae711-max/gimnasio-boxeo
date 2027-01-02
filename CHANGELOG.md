@@ -7,6 +7,12 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.36.2] - 2027-01-01 · Campana libre de 12 rounds
+
+### Cambiado
+
+- En **Libre**, la campana empieza en 12 rounds; se puede subir o bajar. Con el programa sigue igual.
+
 ## [0.36.1] - 2027-01-01 · Campana de verdad
 
 ### Cambiado

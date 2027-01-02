@@ -152,7 +152,7 @@ export function Campana({ programa, hayPrograma }: { programa: EnPrograma | null
   const audio = useRef<Sonido | null>(null);
 
   // Modo libre. Se guarda desde cuándo corre: así no se atrasa aunque el teléfono se duerma.
-  const [rounds, setRounds] = useState(6);
+  const [rounds, setRounds] = useState(12);
   const [trabajo, setTrabajo] = useState(180);
   const [descansa, setDescansa] = useState(60);
   const [corrido, setCorrido] = useState(0);
