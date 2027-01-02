@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CODIGOS_MUSCULO, MUSCULOS, type CodigoMusculo, type NivelDeUso } from "@/modules/biblioteca/domain/Musculos";
+import { valorar } from "@/modules/biblioteca/domain/Importancia";
 import { Ficha, type DatosDeFicha } from "./Ficha";
 import { ETIQUETAS, SILUETA, TRAZOS, type Vista } from "./trazos";
 
@@ -31,7 +32,7 @@ export function Mono({ ejercicios, inicial = "gluteo" }: { ejercicios: DatosDeFi
   // Primero los que más importan para boxear y, entre iguales, donde es el músculo principal.
   const suyos = ejercicios
     .filter((e) => e.musculos.includes(musculo))
-    .sort((a, b) => (b.importancia ?? 0) - (a.importancia ?? 0) || a.musculos.indexOf(musculo) - b.musculos.indexOf(musculo));
+    .sort((a, b) => valorar(b).nivel - valorar(a).nivel || a.musculos.indexOf(musculo) - b.musculos.indexOf(musculo));
   const visibles = todos ? suyos : suyos.slice(0, AL_INICIO);
 
   return (

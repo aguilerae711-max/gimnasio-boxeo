@@ -15,7 +15,7 @@ import {
 } from "@/modules/biblioteca/application/Biblioteca";
 import { DIBUJOS } from "@/app/_ui/dibujos";
 import { CODIGOS_MUSCULO, esMusculo } from "@/modules/biblioteca/domain/Musculos";
-import { SUSTENTOS } from "@/modules/biblioteca/domain/Importancia";
+import { RAZONES, SUSTENTOS, valorar } from "@/modules/biblioteca/domain/Importancia";
 import { TABLAS_DE_NIVELES } from "@/modules/biblioteca/domain/NivelesDeFuerza";
 import { bloqueDeFuerza, DIAS_DE_FUERZA } from "@/modules/biblioteca/domain/PlanDeFuerza";
 import { claveTurno, type Rutina } from "@/modules/biblioteca/domain/Planes";
@@ -105,11 +105,12 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     expect(CODIGOS_MUSCULO.filter((m) => !lista.some((e) => e.musculos.includes(m)))).toEqual([]);
   });
 
-  it("cada básico dice su importancia con un sustento conocido, y cada tabla de niveles está en un ejercicio", async () => {
+  it("cada básico tiene su importancia y su porqué; los estudios y las tablas de niveles están en algún ejercicio", async () => {
     const lista = await consultas.ejercicios(GIMNASIO);
-    expect(lista.filter((e) => !e.importancia || !e.sustento || !Object.hasOwn(SUSTENTOS, e.sustento)).map((e) => e.nombre)).toEqual([]);
-    // Importancia alta o media solo con estudio; todo estudio citado se usa.
-    expect(lista.filter((e) => e.importancia! > 1 && e.sustento === "sin_estudio").map((e) => e.nombre)).toEqual([]);
+    expect(lista.filter((e) => !e.importancia || (e.razon && !Object.hasOwn(RAZONES, e.razon)) || (e.sustento && !Object.hasOwn(SUSTENTOS, e.sustento))).map((e) => e.nombre)).toEqual([]);
+    // Solo la fuerza se explica por el músculo; lo demás dice qué aporta en la pelea.
+    expect(lista.filter((e) => e.categoria !== "fuerza" && !e.razon).map((e) => e.nombre)).toEqual([]);
+    expect(Object.fromEntries(lista.filter((e) => ["Sentadillas", "Dominadas agarre prono", "Curl de bíceps", "Entrada y salida"].includes(e.nombre)).map((e) => [e.nombre, valorar(e).nivel]))).toEqual({ Sentadillas: 3, "Dominadas agarre prono": 2, "Curl de bíceps": 1, "Entrada y salida": 3 });
     expect(Object.keys(SUSTENTOS).filter((s) => !lista.some((e) => e.sustento === s))).toEqual([]);
     expect(lista.flatMap((e) => e.tablaNiveles ?? []).sort()).toEqual(Object.keys(TABLAS_DE_NIVELES).sort());
     // Las variantes de una familia están en el mismo grupo: si no, se verían separadas.

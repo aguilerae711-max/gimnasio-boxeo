@@ -1,9 +1,9 @@
-import { IMPORTANCIA, nivelVisible, sustentoDe, type NivelImportancia } from "@/modules/biblioteca/domain/Importancia";
+import { IMPORTANCIA, sustentoDe, valorar, type NivelImportancia, type ParaValorar } from "@/modules/biblioteca/domain/Importancia";
 import { esMusculo, MUSCULOS } from "@/modules/biblioteca/domain/Musculos";
 import { FUENTE_NIVELES, NIVELES_DE_FUERZA, tablaDe } from "@/modules/biblioteca/domain/NivelesDeFuerza";
 import { ComoSeHace } from "../../_ui/Ilustracion";
 
-export interface DatosDeFicha {
+export interface DatosDeFicha extends ParaValorar {
   id: string;
   nombre: string;
   descripcion: string;
@@ -12,7 +12,6 @@ export interface DatosDeFicha {
   dibujo: string | null;
   musculos: string[];
   nivel: string | null;
-  importancia: number | null;
   sustento: string | null;
   tablaNiveles: string | null;
   alias: string[];
@@ -21,10 +20,9 @@ export interface DatosDeFicha {
 }
 
 /** Tres barras, como la señal del teléfono: cuánto importa para boxear. */
-export function Barras({ nivel }: { nivel: number | null }) {
-  if (nivel === null) return null;
+export function Barras({ nivel }: { nivel: NivelImportancia }) {
   return (
-    <span role="img" aria-label={nivel ? `Importancia ${IMPORTANCIA[nivel as NivelImportancia].toLowerCase()}` : "Sin estudios de respaldo"} className="inline-flex shrink-0 items-end gap-[3px]">
+    <span role="img" aria-label={`Importancia ${IMPORTANCIA[nivel].toLowerCase()}`} className="inline-flex shrink-0 items-end gap-[3px]">
       {[1, 2, 3].map((n) => (
         <span key={n} className="w-[5px] rounded-sm" style={{ height: 4 + n * 4, background: n <= nivel ? "#ff6b76" : "rgb(255 255 255 / 0.14)" }} />
       ))}
@@ -37,6 +35,7 @@ const veces = (n: number, mide: "peso" | "reps") => (mide === "reps" ? (n === 0 
 /** Un ejercicio cerrado en un renglón; al abrirlo: cómo se hace, por qué importa y sus niveles por peso corporal. */
 export function Ficha({ e, suelta = true }: { e: DatosDeFicha; suelta?: boolean }) {
   const sustento = sustentoDe(e.sustento);
+  const { nivel, porque } = valorar(e);
   const tabla = tablaDe(e.tablaNiveles);
   return (
     <details className={suelta ? "rounded-xl bg-[#23262e] px-4" : "border-t border-white/[0.06]"}>
@@ -45,25 +44,28 @@ export function Ficha({ e, suelta = true }: { e: DatosDeFicha; suelta?: boolean 
           <span className="font-semibold">{e.nombre}</span>
           {e.estado === "propuesto" && <span className="ml-2 text-xs text-[#e8b04b]">propuesto por {e.autor ?? "—"}</span>}
         </span>
-        <Barras nivel={nivelVisible(e)} />
+        <Barras nivel={nivel} />
       </summary>
       <div className="flex flex-col gap-3 pb-4">
         <ComoSeHace e={e} />
 
-        {sustento && !sustento.fuentes && <p className="text-sm text-texto-suave">{sustento.dice}</p>}
-        {sustento?.fuentes && e.importancia && (
-          <div className="border-l-2 border-[#ff6b76] pl-3 text-sm">
-            <p className="font-semibold">Importancia {IMPORTANCIA[e.importancia as NivelImportancia].toLowerCase()}</p>
-            <p className="text-[#c9ccd3]">{sustento.dice}</p>
-            <p className="flex flex-wrap gap-x-3 text-xs">
-              {sustento.fuentes.map((f) => (
-                <a key={f.pubmed} href={`https://pubmed.ncbi.nlm.nih.gov/${f.pubmed}/`} target="_blank" rel="noreferrer">
-                  {f.cita}
-                </a>
+        <div className="border-l-2 border-[#ff6b76] pl-3 text-sm">
+          <p className="font-semibold">Importancia {IMPORTANCIA[nivel].toLowerCase()}</p>
+          <p className="text-[#c9ccd3]">{porque}</p>
+          {sustento && (
+            <p className="mt-1.5 text-xs text-texto-suave">
+              {sustento.dice}{" "}
+              {sustento.fuentes.map((f, i) => (
+                <span key={f.pubmed}>
+                  {i > 0 && " · "}
+                  <a href={`https://pubmed.ncbi.nlm.nih.gov/${f.pubmed}/`} target="_blank" rel="noreferrer">
+                    {f.cita}
+                  </a>
+                </span>
               ))}
             </p>
-          </div>
-        )}
+          )}
+        </div>
 
         {tabla && (
           <div className="text-sm">

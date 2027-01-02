@@ -1,5 +1,5 @@
 import { GRUPOS, porFamilia, porGrupo, puedeVer } from "@/modules/biblioteca/domain/Biblioteca";
-import { IMPORTANCIA, nivelVisible } from "@/modules/biblioteca/domain/Importancia";
+import { IMPORTANCIA, valorar } from "@/modules/biblioteca/domain/Importancia";
 import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
@@ -109,9 +109,6 @@ export default async function Biblioteca() {
               <Barras nivel={n} /> {IMPORTANCIA[n].toLowerCase()}
             </li>
           ))}
-          <li className="flex items-center gap-1.5">
-            <Barras nivel={0} /> sin estudios
-          </li>
         </ul>
         {categorias.map((c) => {
           const propios = visibles.filter((e) => e.categoria === c.codigo);
@@ -140,7 +137,7 @@ export default async function Biblioteca() {
                                   <span className="font-semibold">{f.familia}</span>
                                   <span className="ml-2 text-xs text-texto-suave">{f.ejercicios.length} variantes</span>
                                 </span>
-                                <Barras nivel={nivelVisible(f.ejercicios[0])} />
+                                <Barras nivel={valorar(f.ejercicios[0]).nivel} />
                               </summary>
                               {f.ejercicios.map((e) => (
                                 <Ficha key={e.id} e={e} suelta={false} />

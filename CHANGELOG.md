@@ -7,6 +7,14 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.32.0] - 2027-01-01 · Importancia según el boxeo
+
+### Cambiado
+
+- **Todos los ejercicios tienen su barra de importancia**, con una razón corta: por los músculos que trabajan o por lo que aportan en la pelea, como entrar, pegar y salir de la línea.
+- Los estudios acompañan cuando los hay, pero ya no deciden el nivel. El nivel por peso corporal solo aparece donde hay datos publicados.
+- Los ejercicios que propone un coach también muestran su importancia.
+
 ## [0.31.1] - 2027-01-01 · Recto al cuerpo
 
 ### Corregido

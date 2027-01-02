@@ -1,9 +1,10 @@
+import { esMusculo, MUSCULOS } from "./Musculos";
+
 /**
- * Qué tanto importa un ejercicio para boxear, según estudios publicados en boxeadores.
- * 3: se midió ese trabajo o esa cualidad y se asoció con pegar mejor, con ganar o con más velocidad o resistencia en boxeadores o deportes de combate reunidos.
- * 2: trabaja la misma zona o cualidad, o el respaldo es indirecto.
- * 1: no encontramos un estudio que lo mida en boxeo, o el estudio no halló relación.
- * Los estudios miden cualidades, no cada ejercicio de la biblioteca: el nivel sale de aplicar esta regla.
+ * Qué tanto importa un ejercicio para boxear: 3 alta, 2 media, 1 complemento. Todos tienen nivel.
+ * Fuerza: por los dos músculos que más trabaja (rojo del mono, alta; naranja, media; los demás, complemento); los sostenidos llegan a media.
+ * Lo demás: por lo que aporta en la pelea, según la teoría del boxeo (RAZONES).
+ * Los estudios (SUSTENTOS) solo acompañan; no deciden el nivel. Lo que sí exige fuente es el nivel por peso corporal (NivelesDeFuerza.ts).
  */
 export type NivelImportancia = 1 | 2 | 3;
 export const IMPORTANCIA: Record<NivelImportancia, string> = { 3: "Alta", 2: "Media", 1: "Complemento" };
@@ -11,7 +12,7 @@ export const IMPORTANCIA: Record<NivelImportancia, string> = { 3: "Alta", 2: "Me
 export interface Sustento {
   /** Lo que encontró el estudio, sin agregarle. */
   dice: string;
-  fuentes?: readonly { cita: string; pubmed: number }[];
+  fuentes: readonly { cita: string; pubmed: number }[];
 }
 
 export const SUSTENTOS = {
@@ -46,11 +47,65 @@ export const SUSTENTOS = {
   cuerdas: { dice: "Seis semanas de intervalos con cuerdas de batalla mejoraron el oxígeno máximo de brazos y la fuerza y potencia de hombros. No fue en boxeadores.", fuentes: [{ cita: "Bornath y otros, 2022", pubmed: 32091465 }] },
   subida: { dice: "En 32 corredores, 6 semanas de series en subida alargaron el tiempo que sostienen su velocidad máxima aeróbica; en plano mejoraron más.", fuentes: [{ cita: "Ferley y otros, 2013", pubmed: 22996027 }] },
   respiracion: { dice: "En 22 luchadores jóvenes, entrenar la respiración con resistencia subió 8% la distancia que aguantan corriendo; sin ella mejoraron menos.", fuentes: [{ cita: "Tosun y otros, 2025", pubmed: 40213149 }] },
-  sin_estudio: { dice: "Sin estudios de respaldo." },
 } as const satisfies Record<string, Sustento>;
 
 export type CodigoSustento = keyof typeof SUSTENTOS;
 export const sustentoDe = (codigo: string | null | undefined): Sustento | null => (codigo && Object.hasOwn(SUSTENTOS, codigo) ? SUSTENTOS[codigo as CodigoSustento] : null);
 
-/** Lo que se pinta en las barras: sin estudio no hay nivel que presumir. */
-export const nivelVisible = (e: { importancia: number | null; sustento: string | null }): number | null => (e.importancia === null ? null : e.sustento === "sin_estudio" ? 0 : e.importancia);
+export const RAZONES = {
+  potencia: "Junta piernas, cadera y mano en un solo impulso: así la fuerza se vuelve golpe.",
+  manos: "Las manos rápidas llegan antes de la respuesta y permiten soltar varios golpes en un intercambio corto.",
+  ritmo_manos: "Da ritmo y coordinación, y enseña a los hombros a no cansarse.",
+  reaccion: "Ver el golpe y contestar a tiempo decide los intercambios.",
+  entrar_salir: "Entrar, pegar en un momento corto y salir de la línea antes de la respuesta: así se conecta sin recibir.",
+  angulos: "Te saca de la línea de ataque y te deja donde tú pegas y el rival tiene que acomodarse.",
+  pies: "Pies ligeros para entrar, salir y cambiar de dirección sin perder la base.",
+  defensa: "No recibir vale tanto como pegar: el golpe que falla deja abierto al rival.",
+  amarre: "Corta el ataque del rival y da un respiro cuando hace falta.",
+  contragolpe: "Aprovecha el momento en que el rival acaba de tirar y está abierto.",
+  ring: "Quien decide dónde se pelea escoge cuándo atacar y evita quedar encerrado.",
+  combate: "Junta golpes, pies, defensa y distancia, como en la pelea.",
+  resistencia: "Sin aire se caen las manos y los pies; aguantar permite repetir la entrada y la salida hasta el último round.",
+  guardia: "La guardia arriba protege aunque los hombros ya pesen.",
+  calor: "Prepara articulaciones y músculos para moverse rápido.",
+  pulso: "Bajar el pulso en el descanso ayuda a salir fresco al siguiente round.",
+  recupera: "Suelta el cuerpo después de entrenar.",
+  fuerza: "La fuerza sostiene el golpe, la guardia y los empujes del combate.",
+} as const;
+export type CodigoRazon = keyof typeof RAZONES;
+
+/** Para lo que proponen los coaches, mientras nadie le ponga la suya. */
+const POR_GRUPO: Record<string, [NivelImportancia, CodigoRazon]> = {
+  "velocidad/Manos rápidas": [3, "manos"],
+  velocidad: [2, "pies"],
+  resistencia: [2, "resistencia"],
+  "estrategia/Técnica · Pasos": [3, "entrar_salir"],
+  "estrategia/Técnica · Pivoteos": [3, "angulos"],
+  "estrategia/Técnica · Ángulos y salidas": [3, "angulos"],
+  "estrategia/Técnica · Cabeceos y esquivas": [3, "defensa"],
+  "estrategia/Técnica · Bloqueos y desvíos": [3, "defensa"],
+  "estrategia/Técnica · Contragolpe": [3, "contragolpe"],
+  "estrategia/Control del ring": [3, "ring"],
+  estrategia: [3, "combate"],
+  calentamiento: [2, "calor"],
+  enfriamiento: [1, "recupera"],
+};
+
+export interface ParaValorar {
+  categoria: string;
+  grupo: string | null;
+  importancia: number | null;
+  razon: string | null;
+  musculos: readonly string[];
+}
+
+/** Nivel de importancia y por qué. */
+export function valorar(e: ParaValorar): { nivel: NivelImportancia; porque: string } {
+  const principales = e.musculos.slice(0, 2).filter(esMusculo).map((m) => MUSCULOS[m]);
+  const musculo = principales.toSorted((a, b) => (a.nivel ?? 4) - (b.nivel ?? 4))[0];
+  const porMusculo: NivelImportancia = musculo?.nivel === 1 ? 3 : musculo?.nivel === 2 ? 2 : 1;
+  const [nivelGrupo, razonGrupo] = POR_GRUPO[`${e.categoria}/${e.grupo}`] ?? POR_GRUPO[e.categoria] ?? [musculo ? porMusculo : 2, "fuerza"];
+  const conRazon = e.razon && Object.hasOwn(RAZONES, e.razon) ? RAZONES[e.razon as CodigoRazon] : null;
+  const delMusculo = e.categoria === "fuerza" && musculo ? `${musculo.nombre}: ${musculo.para.charAt(0).toLowerCase()}${musculo.para.slice(1)}` : null;
+  return { nivel: (e.importancia as NivelImportancia | null) ?? nivelGrupo, porque: conRazon ?? delMusculo ?? RAZONES[razonGrupo] };
+}
