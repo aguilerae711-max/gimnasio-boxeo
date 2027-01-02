@@ -6,16 +6,8 @@ export const GRUPOS: Record<string, readonly string[]> = {
   fuerza: ["Potencia", "Barra de dominadas", "Piernas y cadera", "Barra y mancuernas", "Peso corporal", "Abdomen", "Isométricos", "Golpeo"],
   velocidad: ["Pies rápidos", "Manos rápidas"],
   resistencia: ["Golpeo", "Peso corporal", "Otras disciplinas", "Isométricos"],
-  estrategia: [
-    "Técnica · Pasos",
-    "Técnica · Pivoteos",
-    "Técnica · Ángulos y salidas",
-    "Técnica · Cabeceos y esquivas",
-    "Técnica · Bloqueos y desvíos",
-    "Técnica · Contragolpe",
-    "Control del ring",
-    "Combate",
-  ],
+  // La técnica va por momento de la pelea: entrar, estar dentro y salir.
+  estrategia: ["Entrar a la línea de ataque", "Dentro de la línea de ataque", "Salir de la línea de ataque", "Control del ring", "Combate"],
 };
 
 /** "fuerza/Isométricos" → pilar y grupo; el grupo es opcional. */

@@ -7,6 +7,13 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.33.0] - 2027-01-01 · Línea de ataque
+
+### Cambiado
+
+- La técnica de Estrategia se ordena en tres momentos: **entrar**, **dentro** y **salir** de la línea de ataque. También al armar rutinas y al proponer un ejercicio.
+- Cabeceos, esquivas, bloqueos, contragolpes y pivoteos van juntos, cada uno en un renglón que se abre.
+
 ## [0.32.0] - 2027-01-01 · Importancia según el boxeo
 
 ### Cambiado
