@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ajustar, duracion, pasoEn, pasosDeParte, pasosDeRounds, reloj, type ParteDeRutina } from "@/modules/biblioteca/domain/Cronometro";
+import { armarCircuito, equipoEn, equipoParaElQueLlega, pasosDe, tamanos, tocaEn, type EjercicioDeParte } from "@/modules/biblioteca/domain/Circuito";
+import { ajustar, duracion, pasoEn, pasosDeRounds, reloj, type ParteDeRutina } from "@/modules/biblioteca/domain/Cronometro";
 import { aMinutos, horaEn } from "@/modules/operacion/domain/Horario";
 import { COLOR_ENFOQUE } from "../../../_ui/formato";
 import { BOTON } from "../../../_ui/piezas";
@@ -9,7 +10,7 @@ import { BOTON } from "../../../_ui/piezas";
 interface Parte extends ParteDeRutina {
   tipo: string;
   nombre: string;
-  ejercicios: { nombre: string; detalle: string }[];
+  ejercicios: EjercicioDeParte[];
 }
 
 const AVISO = 10;
@@ -58,11 +59,32 @@ function Opciones({ etiqueta, valores, valor, elegir }: { etiqueta: string; valo
   );
 }
 
-export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | null; fin: string | null; zonaHoraria: string }) {
+function MasMenos({ etiqueta, valor, uno, cambiar, min = 1, max }: { etiqueta: string; valor: number; uno: string; cambiar: (v: number) => void; min?: number; max: number }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-texto-suave">{etiqueta}</span>
+      <div className="flex items-center gap-1 rounded-xl bg-campo p-1">
+        <button type="button" aria-label={`${uno} menos`} onClick={() => cambiar(Math.max(min, valor - 1))} className="min-h-10 w-14 rounded-lg text-xl">
+          −
+        </button>
+        <span className="cifras w-14 text-center text-lg font-bold">{valor}</span>
+        <button type="button" aria-label={`${uno} más`} onClick={() => cambiar(Math.min(max, valor + 1))} className="min-h-10 w-14 rounded-lg text-xl">
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Cronometro({ rutina, fin, personas: iniciales, zonaHoraria }: { rutina: Parte[] | null; fin: string | null; personas: number; zonaHoraria: string }) {
   const [ritmo, setRitmo] = useState({ trabajo: 180, descanso: 60 });
   const [rounds, setRounds] = useState(6);
   const [partes, setPartes] = useState(rutina);
   const [actual, setActual] = useState(0);
+  // Cuántos son ahora y con cuántos empezó la parte: quien llega tarde entra a un equipo sin mover las estaciones.
+  const [personas, setPersonas] = useState(iniciales);
+  const [alEmpezar, setAlEmpezar] = useState(iniciales);
+  const [porEstaciones, setPorEstaciones] = useState(true);
   // Segundos ya corridos y desde cuándo corre: así no se atrasa aunque la pantalla se duerma.
   const [corrido, setCorrido] = useState(0);
   const [desde, setDesde] = useState<number | null>(null);
@@ -70,7 +92,10 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
   const audio = useRef<AudioContext | null>(null);
 
   const parte = partes?.[actual] ?? null;
-  const pasos = useMemo(() => (parte ? pasosDeParte(parte, ritmo) : pasosDeRounds(rounds, ritmo)), [parte, rounds, ritmo]);
+  const circuito = useMemo(() => (parte && porEstaciones ? armarCircuito(parte.ejercicios, alEmpezar) : null), [parte, porEstaciones, alEmpezar]);
+  const pasos = useMemo(() => (parte ? pasosDe(parte, circuito, ritmo) : pasosDeRounds(rounds, ritmo)), [parte, circuito, rounds, ritmo]);
+  // Las demás partes, con la gente que hay ahora.
+  const pasosDeOtra = (p: Parte) => pasosDe(p, porEstaciones ? armarCircuito(p.ejercicios, personas) : null, ritmo);
   const corriendo = desde !== null;
   const transcurrido = corrido + (desde !== null && ahora !== null ? Math.max(0, (ahora - desde) / 1000) : 0);
   const va = pasoEn(pasos, transcurrido);
@@ -135,6 +160,7 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
   };
   const abrirParte = (i: number, correr: boolean) => {
     setActual(i);
+    setAlEmpezar(personas);
     ir(0, correr);
     if (correr) sonar(audio.current, "empieza");
   };
@@ -147,7 +173,7 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
   // Con la hora de salida del turno: si lo que falta ya no cabe, se ofrece recortarlo.
   const faltan = partes?.slice(actual + 1) ?? [];
   const enEstaParte = Math.max(0, duracion(pasos) - transcurrido) / 60;
-  const pendientes = enEstaParte + faltan.reduce((s, p) => s + duracion(pasosDeParte(p, ritmo)) / 60, 0);
+  const pendientes = enEstaParte + faltan.reduce((s, p) => s + duracion(pasosDeOtra(p)) / 60, 0);
   const quedanDelTurno = fin && ahora !== null ? aMinutos(fin) - aMinutos(horaEn(zonaHoraria, new Date(ahora))) : null;
   const enTurno = quedanDelTurno !== null && quedanDelTurno > 0 && quedanDelTurno <= 180;
   const sobra = enTurno ? Math.round(pendientes - quedanDelTurno) : 0;
@@ -155,8 +181,16 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
     if (!partes || quedanDelTurno === null) return;
     // Si aún no empieza esta parte, también se recorta.
     const inicio = empezado ? actual + 1 : actual;
-    setPartes([...partes.slice(0, inicio), ...ajustar(partes.slice(inicio), quedanDelTurno - (empezado ? enEstaParte : 0), ritmo)]);
+    setPartes([...partes.slice(0, inicio), ...ajustar(partes.slice(inicio), quedanDelTurno - (empezado ? enEstaParte : 0), pasosDeOtra)]);
   };
+
+  const cambiarPersonas = (n: number) => {
+    setPersonas(n);
+    if (!empezado) setAlEmpezar(n);
+  };
+  const hayLimitado = partes?.some((p) => p.ejercicios.some((e) => e.equipo)) ?? false;
+  const partidoEnEquipos = partes?.some((p) => armarCircuito(p.ejercicios, personas)) ?? false;
+  const limitadoAqui = circuito !== null || (parte !== null && armarCircuito(parte.ejercicios, personas) !== null);
 
   const descanso = paso?.tipo === "descanso";
   const color = terminado ? "#a3a8b3" : porAcabar ? "#ff6b76" : descanso ? "#f1c40f" : "#6fe0a2";
@@ -165,7 +199,7 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <section className="flex flex-col items-center gap-1 rounded-3xl border-2 bg-tarjeta px-4 py-8 text-center" style={{ borderColor: color }}>
         <p className="font-semibold first-letter:uppercase" style={{ color }}>
-          {terminado ? "Terminó" : descanso ? "Descanso" : parte ? parte.nombre : "Trabajo"}
+          {terminado ? "Terminó" : descanso ? (circuito ? "Cambien de estación" : "Descanso") : parte ? parte.nombre : "Trabajo"}
         </p>
         <p role="timer" aria-label={terminado ? "Terminó" : reloj(va.quedan)} className="cifras font-titulos text-[7.5rem] font-extrabold leading-none tracking-tight">
           {reloj(va?.quedan ?? 0)}
@@ -206,23 +240,75 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
         </div>
       )}
 
+      {circuito && !terminado && (
+        <section aria-label="Estaciones" className="flex flex-col gap-2">
+          <ol className="flex flex-col gap-1.5">
+            {circuito.map((s, k) => {
+              // En el descanso ya se muestra a dónde va cada equipo.
+              const round = descanso ? paso!.round + 1 : paso!.round;
+              const equipo = equipoEn(k, round, circuito.length);
+              const cuantos = tamanos(personas, circuito.length)[equipo - 1];
+              return (
+                <li key={k} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${s.equipo ? "border-[#6b4d12]" : "border-borde"}`}>
+                  <span className="min-w-0 flex-1">
+                    {tocaEn(s, round, circuito.length, paso!.de).map((e) => (
+                      <span key={e.nombre} className="block font-semibold">
+                        {e.nombre}
+                        {/* El tiempo lo marca la campana; de la rutina solo sirven las series. */}
+                        {e.detalle && !/\b(min|rounds?)\b/i.test(e.detalle) && <span className="ml-2 whitespace-nowrap text-sm font-normal text-texto-suave">{e.detalle}</span>}
+                      </span>
+                    ))}
+                    {s.equipo && (
+                      <span className="block text-xs text-[#f1d9a8]">
+                        {s.equipo.nombre}: {s.equipo.cantidad === 1 ? "hay una, se turnan" : `hay ${s.equipo.cantidad}, se turnan`}
+                      </span>
+                    )}
+                  </span>
+                  <span className="whitespace-nowrap text-right">
+                    <b className="block" style={{ color }}>Equipo {equipo}</b>
+                    <span className="cifras text-xs text-texto-suave">{cuantos === 1 ? "1 persona" : `${cuantos} personas`}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="text-xs text-texto-suave">
+            {empezado
+              ? `¿Llegó alguien tarde? Calienta con la cuerda, toca + y entra al equipo ${equipoParaElQueLlega(personas, circuito.length)} en el cambio.`
+              : "Haz los equipos. En cada cambio, todos pasan a la estación de abajo y el último sube a la primera."}
+          </p>
+        </section>
+      )}
+
+      {hayLimitado && (partidoEnEquipos || !corriendo) && (
+        <MasMenos etiqueta="¿Cuántos son?" uno="Una persona" valor={personas} cambiar={cambiarPersonas} max={60} />
+      )}
+
       {!corriendo && (
         <div className="flex flex-col gap-2">
-          {!partes && (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-texto-suave">Rounds</span>
-              <div className="flex items-center gap-1 rounded-xl bg-campo p-1">
-                <button type="button" aria-label="Un round menos" onClick={() => (setRounds(Math.max(1, rounds - 1)), ir(0, false))} className="min-h-10 w-14 rounded-lg text-xl">
-                  −
-                </button>
-                <span className="cifras w-14 text-center text-lg font-bold">{rounds}</span>
-                <button type="button" aria-label="Un round más" onClick={() => (setRounds(Math.min(30, rounds + 1)), ir(0, false))} className="min-h-10 w-14 rounded-lg text-xl">
-                  +
-                </button>
+          {limitadoAqui && !empezado && (
+            <div role="radiogroup" aria-label="Cómo trabajan" className="flex items-center justify-between gap-3">
+              <span className="text-sm text-texto-suave">Cómo trabajan</span>
+              <div className="flex gap-1 rounded-xl bg-campo p-1">
+                {[true, false].map((v) => (
+                  <button
+                    key={String(v)}
+                    type="button"
+                    role="radio"
+                    aria-checked={v === porEstaciones}
+                    onClick={() => setPorEstaciones(v)}
+                    className={`min-h-10 rounded-lg px-3 text-sm font-semibold ${v === porEstaciones ? "bg-[#3a3d46] text-texto" : "text-texto-suave"}`}
+                  >
+                    {v ? "Estaciones" : "Todos juntos"}
+                  </button>
+                ))}
               </div>
             </div>
           )}
-          {(!partes || partes.some((p) => p.rounds)) && (
+          {!partes && (
+            <MasMenos etiqueta="Rounds" uno="Un round" valor={rounds} cambiar={(n) => (setRounds(n), ir(0, false))} max={30} />
+          )}
+          {(!partes || partidoEnEquipos || partes.some((p) => p.rounds)) && (
             <>
               <Opciones etiqueta="Round" valores={TRABAJO} valor={ritmo.trabajo} elegir={(trabajo) => cambiarRitmo({ trabajo })} />
               <Opciones etiqueta="Descanso" valores={DESCANSO} valor={ritmo.descanso} elegir={(d) => cambiarRitmo({ descanso: d })} />
@@ -246,6 +332,7 @@ export function Cronometro({ rutina, fin, zonaHoraria }: { rutina: Parte[] | nul
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold first-letter:uppercase">{p.nombre}</span>
                   {i === actual &&
+                    !circuito &&
                     p.ejercicios.map((e, k) => (
                       <span key={k} className="flex flex-wrap justify-between gap-x-3 text-sm text-[#c9ccd3]">
                         {e.nombre}

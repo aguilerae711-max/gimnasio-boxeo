@@ -92,6 +92,28 @@ export async function guardarRutina(_: EstadoFormulario, datos: FormData): Promi
   redirect(destino);
 }
 
+export async function guardarEquipo(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const { sesion, c } = await casos("biblioteca.formalizar");
+  try {
+    await c.guardarEquipo.ejecutar(sesion, { id: texto(datos, "id") || null, nombre: texto(datos, "nombre"), cantidad: Number(texto(datos, "cantidad")) });
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  refrescar();
+  return { ok: "Guardado." };
+}
+
+export async function asignarEquipo(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const { sesion, c } = await casos("biblioteca.formalizar");
+  try {
+    await c.asignarEquipo.ejecutar(sesion, texto(datos, "ejercicio"), texto(datos, "equipo") || null);
+  } catch (e) {
+    return { error: mensajeDeError(e) };
+  }
+  refrescar();
+  return { ok: "Guardado." };
+}
+
 const turnosElegidos = (datos: FormData) =>
   new Map([...datos.entries()].flatMap(([clave, valor]): [string, string][] => (clave.startsWith("t_") && valor ? [[clave.slice(2), String(valor)]] : [])));
 

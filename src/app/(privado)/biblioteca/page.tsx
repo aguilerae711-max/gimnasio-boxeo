@@ -4,7 +4,7 @@ import { casosDeBiblioteca } from "../../_servidor/contenedor";
 import { requerirSesion } from "../../_servidor/sesion";
 import { Formulario } from "../../_ui/Formulario";
 import { Desplegable, Campo, Estado, Titulo } from "../../_ui/piezas";
-import { cambiarAcceso, formalizarEjercicio, fusionarEjercicio, proponerEjercicio } from "./acciones";
+import { asignarEquipo, cambiarAcceso, formalizarEjercicio, fusionarEjercicio, guardarEquipo, proponerEjercicio } from "./acciones";
 import { COLOR_ENFOQUE } from "../../_ui/formato";
 import { CalcularNivel } from "./CalcularNivel";
 import { Barras, Ficha } from "./Ficha";
@@ -41,12 +41,13 @@ function Clasificacion({ categorias, inicial }: { categorias: { codigo: string; 
 export default async function Biblioteca() {
   const sesion = await requerirSesion("biblioteca.proponer");
   const casos = casosDeBiblioteca(sesion.permisos, sesion.zonaHoraria);
-  const [glosario, categorias, ejercicios, yo, coaches] = await Promise.all([
+  const [glosario, categorias, ejercicios, yo, coaches, equipo] = await Promise.all([
     casos.consultas.glosario(sesion.gimnasioId),
     casos.consultas.categorias(sesion.gimnasioId),
     casos.consultas.ejercicios(sesion.gimnasioId),
     casos.repositorio.coachDelUsuario(sesion.gimnasioId, sesion.usuarioId),
     casos.consultas.coaches(sesion.gimnasioId),
+    casos.consultas.equipo(sesion.gimnasioId),
   ]);
   const esAdministracion = sesion.permisos.includes("biblioteca.formalizar");
   const lector = { esAdministracion, coachId: yo?.id ?? null, accesoCompartido: yo?.accesoBiblioteca ?? false };
@@ -247,6 +248,52 @@ export default async function Biblioteca() {
                 </li>
               ))}
             </ul>
+          </Desplegable>
+
+          <Desplegable titulo="Equipo limitado" cuenta={equipo.length}>
+            <p className="mb-3 text-sm text-texto-suave">
+              Solo lo que no alcanza para todos. Con esto, el cronómetro reparte al grupo por estaciones para que no se amontonen.
+            </p>
+            <div className="flex flex-col gap-4">
+              {equipo.map((q) => {
+                const conEl = ejercicios.filter((e) => e.equipoId === q.id).length;
+                return (
+                  <Formulario key={q.id} accion={guardarEquipo} boton="Guardar" variante="secundario" className="grid! grid-cols-[minmax(0,1fr)_auto] items-end gap-2! [&_input]:w-full [&>label:first-of-type]:col-span-2">
+                    <input type="hidden" name="id" value={q.id} />
+                    <Campo etiqueta={`${conEl} ${conEl === 1 ? "ejercicio" : "ejercicios"}`} name="nombre" defaultValue={q.nombre} maxLength={40} required />
+                    <Campo etiqueta="Hay" name="cantidad" type="number" min={1} max={50} defaultValue={q.cantidad} required />
+                  </Formulario>
+                );
+              })}
+              <Formulario key={`nuevo-${equipo.length}`} accion={guardarEquipo} boton="Agregar" variante="secundario" className="grid! grid-cols-[minmax(0,1fr)_auto] items-end gap-2! [&_input]:w-full [&>label:first-of-type]:col-span-2 border-t border-borde pt-4">
+                <Campo etiqueta="Otro equipo" name="nombre" placeholder="Escalera" maxLength={40} required />
+                <Campo etiqueta="Hay" name="cantidad" type="number" min={1} max={50} defaultValue={1} required />
+              </Formulario>
+              <Formulario accion={asignarEquipo} boton="Guardar" variante="secundario" className="border-t border-borde pt-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-[#c9ccd3]">Ejercicio</span>
+                  <select name="ejercicio" className={selector}>
+                    {[...ejercicios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.nombre}
+                        {e.equipoId ? ` · ${equipo.find((q) => q.id === e.equipoId)?.nombre}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-[#c9ccd3]">Usa</span>
+                  <select name="equipo" className={selector}>
+                    {equipo.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.nombre}
+                      </option>
+                    ))}
+                    <option value="">Nada limitado</option>
+                  </select>
+                </label>
+              </Formulario>
+            </div>
           </Desplegable>
 
           <Desplegable titulo="Acceso a la biblioteca compartida">

@@ -7,6 +7,15 @@ Cada versión publicada queda aquí, con su etiqueta en Git (`vX.Y.Z`) y su revi
 - **Y** (función): algo nuevo que se puede usar, o una fase del plan.
 - **X** (mayor): cambios que obligan a todos a cambiar su forma de usar la app. `1.0.0` será el piloto en uso real.
 
+## [0.35.0] - 2027-01-01 · Estaciones cuando el equipo no alcanza
+
+### Agregado
+
+- **Estaciones** en el cronómetro: si una parte usa la barra de pesas o la de dominadas y son más de 3, reparte al grupo en equipos que cambian con la campana. La barra nunca se pide dos veces a la vez; las demás estaciones se completan con costal, sombra o cuerda.
+- **Quien llega tarde**: el coach toca + y la app dice a qué equipo entra, sin detener a los demás.
+- El coach puede elegir **Todos juntos** si prefiere llevarlo a su modo.
+- **Equipo limitado** en Biblioteca, para la administración: qué hay, cuántos y qué ejercicios lo usan.
+
 ## [0.34.0] - 2027-01-01 · Cobros y cronómetro
 
 ### Agregado

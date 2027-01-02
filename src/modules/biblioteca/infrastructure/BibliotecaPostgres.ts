@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { enGimnasio } from "@/shared/infrastructure/baseDeDatos";
 import type { EjercicioGuardado, PlanGuardado, RepositorioBiblioteca } from "../application/Biblioteca";
+import type { EquipoLimitado } from "../domain/Circuito";
 import type { Golpe, NombreConocido, Visibilidad } from "../domain/Biblioteca";
 import { claveTurno, type EstadoPlan, type Rutina } from "../domain/Planes";
 
@@ -167,6 +168,23 @@ export class BibliotecaPostgres implements RepositorioBiblioteca {
     );
   }
 
+  async guardarEquipo(gimnasioId: string, e: { id: string; nombre: string; cantidad: number; nuevo: boolean }) {
+    const filas = await enGimnasio(this.sql, gimnasioId, (tx) =>
+      e.nuevo
+        ? tx`INSERT INTO equipo (id, gimnasio_id, nombre, cantidad) VALUES (${e.id}, ${gimnasioId}, ${e.nombre}, ${e.cantidad}) ON CONFLICT DO NOTHING RETURNING id`
+        : tx`UPDATE equipo SET nombre = ${e.nombre}, cantidad = ${e.cantidad} WHERE id = ${e.id} AND gimnasio_id = ${gimnasioId}
+               AND NOT EXISTS (SELECT 1 FROM equipo o WHERE o.gimnasio_id = ${gimnasioId} AND o.nombre = ${e.nombre} AND o.id <> ${e.id}) RETURNING id`,
+    );
+    return filas.length > 0;
+  }
+
+  async equipoDeEjercicio(gimnasioId: string, ejercicioId: string, equipoId: string | null) {
+    const filas = await enGimnasio(this.sql, gimnasioId, (tx) => tx`
+      UPDATE ejercicio SET equipo_id = ${equipoId} WHERE id = ${ejercicioId} AND gimnasio_id = ${gimnasioId}
+        AND (${equipoId}::uuid IS NULL OR EXISTS (SELECT 1 FROM equipo WHERE id = ${equipoId} AND gimnasio_id = ${gimnasioId})) RETURNING id`);
+    return filas.length > 0;
+  }
+
   async guardarPlan(gimnasioId: string, p: PlanGuardado & { basadoEnId: string | null; enviadoEn: Date | null }) {
     await enGimnasio(this.sql, gimnasioId, async (tx) => {
       await tx`
@@ -208,6 +226,8 @@ export interface EjercicioEnLista {
   tablaNiveles: string | null;
   /** Junta las variantes de un mismo ejercicio. */
   familia: string | null;
+  /** Equipo del que hay poco, si lo usa. */
+  equipoId: string | null;
   nivel: string | null;
   categoria: string;
   categoriaNombre: string;
@@ -229,7 +249,7 @@ export interface RutinaCompleta {
     minutos: number;
     rounds: number | null;
     descripcion: string;
-    elementos: { ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null }[];
+    elementos: { ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null; equipo: EquipoLimitado | null }[];
   }[];
 }
 
@@ -272,7 +292,7 @@ export class ConsultasBiblioteca {
   /** Todos los ejercicios vigentes del gimnasio; la pantalla filtra con `puedeVer`. */
   ejercicios(gimnasioId: string) {
     return enGimnasio(this.sql, gimnasioId, (tx) => tx<EjercicioEnLista[]>`
-      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.dibujo, e.musculos, e.importancia, e.razon, e.sustento, e.tabla_niveles AS "tablaNiveles", e.familia, e.nivel, e.categoria_codigo AS categoria,
+      SELECT e.id, e.nombre, e.descripcion, e.ejecucion, e.errores_comunes AS "erroresComunes", e.dibujo, e.musculos, e.importancia, e.razon, e.sustento, e.tabla_niveles AS "tablaNiveles", e.familia, e.equipo_id AS "equipoId", e.nivel, e.categoria_codigo AS categoria,
              c.nombre AS "categoriaNombre", e.grupo, e.es_basico AS "esBasico", e.estado, e.visibilidad, e.creado_por_coach AS "creadoPorCoachId",
              co.apodo AS autor, coalesce((SELECT array_agg(nombre ORDER BY nombre) FROM ejercicio_alias WHERE ejercicio_id = e.id), '{}') AS alias
       FROM ejercicio e
@@ -281,6 +301,11 @@ export class ConsultasBiblioteca {
       LEFT JOIN coach co ON co.id = e.creado_por_coach
       WHERE e.gimnasio_id = ${gimnasioId} AND e.estado IN ('propuesto', 'formalizado')
       ORDER BY e.es_basico DESC, e.nombre`);
+  }
+
+  /** Equipo del que hay poco. */
+  equipo(gimnasioId: string) {
+    return enGimnasio(this.sql, gimnasioId, (tx) => tx<EquipoLimitado[]>`SELECT id, nombre, cantidad FROM equipo WHERE gimnasio_id = ${gimnasioId} ORDER BY nombre`);
   }
 
   coaches(gimnasioId: string) {
@@ -328,11 +353,12 @@ export class ConsultasBiblioteca {
       const bloques = await tx<{ id: string; rutinaId: string; tipo: string; minutos: number; rounds: number | null; descripcion: string }[]>`
         SELECT b.id, b.rutina_id AS "rutinaId", b.tipo, b.minutos, b.rounds, b.descripcion FROM rutina_bloque b
         JOIN rutina r ON r.id = b.rutina_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY b.orden`;
-      const elementos = await tx<{ bloqueId: string; ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null }[]>`
+      const elementos = await tx<{ bloqueId: string; ejercicioId: string | null; ejercicio: string | null; combinacion: string | null; modalidad: string; detalle: string; como: ComoHacerlo | null; equipo: EquipoLimitado | null }[]>`
         SELECT el.bloque_id AS "bloqueId", el.ejercicio_id AS "ejercicioId", e.nombre AS ejercicio, el.combinacion, el.modalidad, el.detalle,
-               CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('descripcion', e.descripcion, 'ejecucion', e.ejecucion, 'erroresComunes', e.errores_comunes, 'dibujo', e.dibujo) END AS como
+               CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('descripcion', e.descripcion, 'ejecucion', e.ejecucion, 'erroresComunes', e.errores_comunes, 'dibujo', e.dibujo) END AS como,
+               CASE WHEN q.id IS NOT NULL THEN jsonb_build_object('id', q.id, 'nombre', q.nombre, 'cantidad', q.cantidad) END AS equipo
         FROM bloque_elemento el JOIN rutina_bloque b ON b.id = el.bloque_id JOIN rutina r ON r.id = b.rutina_id
-        LEFT JOIN ejercicio e ON e.id = el.ejercicio_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY el.orden`;
+        LEFT JOIN ejercicio e ON e.id = el.ejercicio_id LEFT JOIN equipo q ON q.id = e.equipo_id WHERE r.gimnasio_id = ${gimnasioId} AND ${filtro(tx)} ORDER BY el.orden`;
       return rutinas.map((r) => ({
         ...r,
         bloques: bloques

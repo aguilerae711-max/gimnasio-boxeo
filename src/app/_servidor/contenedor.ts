@@ -46,7 +46,7 @@ import {
   ReiniciarPuntoDePartida,
 } from "@/modules/evaluacion/application/Evaluaciones";
 import {
-  DarAccesoBiblioteca,
+  AsignarEquipo, DarAccesoBiblioteca, GuardarEquipo,
   FormalizarEjercicio,
   FusionarEjercicio,
   GuardarPlanDeTrabajo,
@@ -279,6 +279,8 @@ export function casosDeBiblioteca(permisos: readonly string[], zonaHoraria: stri
     formalizar: new FormalizarEjercicio(d),
     fusionar: new FusionarEjercicio(d),
     darAcceso: new DarAccesoBiblioteca(d),
+    guardarEquipo: new GuardarEquipo(d),
+    asignarEquipo: new AsignarEquipo(d),
     guardarRutina: new GuardarRutina(d),
     guardarPlan: new GuardarPlanDeTrabajo(d),
     mantenerPlan: new MantenerPlan(d),

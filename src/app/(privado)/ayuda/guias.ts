@@ -159,6 +159,8 @@ export const AYUDA: SeccionDeAyuda[] = [
           "En Hoy, toca Cronómetro en tu turno. Si el turno tiene rutina, la lleva parte por parte; si no, eliges los rounds.",
           "Suena al empezar, 10 segundos antes de acabar y al descansar. Al terminar una parte espera a que toques Sigue.",
           "Puedes saltar o abrir otra parte en pausa. Si van tarde, Ajustar recorta lo que falta para salir a la hora.",
+          "Si una parte usa equipo que no alcanza, como la barra, reparte al grupo en estaciones: di cuántos son y haz los equipos. Si prefieres otra cosa, elige Todos juntos.",
+          "Quien llega tarde calienta con la cuerda; toca + y te dice a qué equipo entra.",
         ],
       },
       {

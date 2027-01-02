@@ -24,11 +24,12 @@ describe("cronómetro", () => {
 
   it("al ajustar cabe en el tiempo que queda, sin quitar partes ni alargar", () => {
     const partes = [{ minutos: 40, rounds: null }, { minutos: 24, rounds: 6 }, { minutos: 10, rounds: null }];
-    const corto = ajustar(partes, 45, ritmo);
+    const pasos = (p: { minutos: number; rounds: number | null }) => pasosDeParte(p, ritmo);
+    const corto = ajustar(partes, 45, pasos);
     expect(corto).toHaveLength(3);
     expect(corto.reduce((s, p) => s + duracion(pasosDeParte(p, ritmo)) / 60, 0)).toBeLessThanOrEqual(45);
     expect(corto[1].rounds).toBeGreaterThanOrEqual(1);
-    expect(ajustar(partes, 120, ritmo)).toEqual(partes);
+    expect(ajustar(partes, 120, pasos)).toEqual(partes);
   });
 
   it("escribe el tiempo como en el ring", () => {

@@ -116,7 +116,7 @@ export default async function HoyCoach() {
                       <span className="text-texto-suave">Sin rutina para este turno. <Link href="/coach/rutinas">Elegirla</Link></span>
                     )}
                   </p>
-                  <Link href={`/coach/cronometro${rutinaIdDe(t) ? `?rutina=${rutinaIdDe(t)}&fin=${franja.fin}` : ""}`} className={`${BOTON.secundario} mt-3`}>
+                  <Link href={`/coach/cronometro${rutinaIdDe(t) ? `?rutina=${rutinaIdDe(t)}&fin=${franja.fin}&personas=${enTurno.length}` : ""}`} className={`${BOTON.secundario} mt-3`}>
                     Cronómetro
                   </Link>
                   <p className="mt-3 text-xs text-texto-suave">

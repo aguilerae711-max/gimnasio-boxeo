@@ -2,6 +2,8 @@ import type postgres from "postgres";
 import { GRUPOS, normalizar } from "@/modules/biblioteca/domain/Biblioteca";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  AsignarEquipo,
+  GuardarEquipo,
   DarAccesoBiblioteca,
   FormalizarEjercicio,
   FusionarEjercicio,
@@ -187,6 +189,30 @@ describe("biblioteca, rutinas y planes en Postgres", () => {
     await guardar.ejecutar(mike, { mes: "2026-11", esFijo: true, asignaciones: new Map([[turnos[0], rutinaA], [turnos[1], rutinaB]]), enviar: true });
     await new RevisarPlan(d(ADMIN)).ejecutar(admin, id, "aprobar", "");
     expect((await repo.plan(GIMNASIO, coachMike, "2026-11"))?.estado).toBe("aprobado");
+  });
+
+  it("hay una barra de pesas y una de dominadas; solo la administración las cambia y la rutina las trae", async () => {
+    const equipo = await consultas.equipo(GIMNASIO);
+    expect(equipo.map((q) => [q.nombre, q.cantidad])).toEqual([["Barra de dominadas", 1], ["Barra de pesas", 1]]);
+    const lista = await consultas.ejercicios(GIMNASIO);
+    const usan = (id: string) => lista.filter((e) => e.equipoId === id).map((e) => e.nombre);
+    expect(usan(equipo[0].id)).toHaveLength(11);
+    expect(usan(equipo[1].id)).toHaveLength(12);
+
+    const nueva = { id: equipo[1].id, nombre: "Barra de pesas", cantidad: 2 };
+    await expect(new GuardarEquipo(d(COACH)).ejecutar(mike, nueva)).rejects.toThrow(/permiso/);
+    await expect(new GuardarEquipo(d(ADMIN)).ejecutar(admin, { ...nueva, cantidad: 0 })).rejects.toThrow(/1 a 50/);
+    await expect(new GuardarEquipo(d(ADMIN)).ejecutar(admin, { id: null, nombre: "Barra de pesas", cantidad: 1 })).rejects.toThrow(/Ya hay/);
+    await expect(new GuardarEquipo(d(ADMIN)).ejecutar(admin, { ...nueva, nombre: "Barra de dominadas" })).rejects.toThrow(/Ya hay/);
+    await new GuardarEquipo(d(ADMIN)).ejecutar(admin, nueva);
+
+    await expect(new AsignarEquipo(d(COACH)).ejecutar(mike, escalera, equipo[1].id)).rejects.toThrow(/permiso/);
+    await expect(new AsignarEquipo(d(ADMIN)).ejecutar(admin, escalera, IVAN)).rejects.toThrow(/No existe/);
+    await new AsignarEquipo(d(ADMIN)).ejecutar(admin, escalera, equipo[1].id);
+    const [completa] = await consultas.rutinasPorId(GIMNASIO, [rutinaA]);
+    expect(completa.bloques[1].elementos.map((e) => e.equipo)).toContainEqual(nueva);
+    await new AsignarEquipo(d(ADMIN)).ejecutar(admin, escalera, null);
+    await new GuardarEquipo(d(ADMIN)).ejecutar(admin, { ...nueva, cantidad: 1 });
   });
 
   it("el día 25 se mantiene el plan fijo: diciembre queda aprobado con las mismas rutinas", async () => {

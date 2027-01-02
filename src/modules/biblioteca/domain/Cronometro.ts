@@ -42,8 +42,8 @@ export function pasoEn(pasos: readonly Paso[], transcurrido: number): { indice: 
  * Si empezaron tarde o una parte se alargó, recorta por igual lo que falta para terminar a la hora.
  * Nada desaparece: cada parte conserva al menos 1 round o 2 minutos. Nunca alarga.
  */
-export function ajustar<P extends ParteDeRutina>(faltan: readonly P[], minutosDisponibles: number, ritmo: Ritmo): P[] {
-  const minutosDe = (p: ParteDeRutina) => duracion(pasosDeParte(p, ritmo)) / 60;
+export function ajustar<P extends ParteDeRutina>(faltan: readonly P[], minutosDisponibles: number, pasosDe: (p: P) => readonly Paso[]): P[] {
+  const minutosDe = (p: P) => duracion(pasosDe(p)) / 60;
   const total = faltan.reduce((s, p) => s + minutosDe(p), 0);
   if (total <= minutosDisponibles) return [...faltan];
   const factor = Math.max(0, minutosDisponibles) / total;

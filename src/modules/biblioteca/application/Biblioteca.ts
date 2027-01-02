@@ -39,6 +39,10 @@ export interface RepositorioBiblioteca {
   /** El origen queda fusionado, su nombre pasa a alias del destino y las rutinas se actualizan solas. */
   fusionar(gimnasioId: string, origenId: string, destinoId: string): Promise<void>;
   darAcceso(gimnasioId: string, coachId: string, acceso: boolean): Promise<void>;
+  /** Crea el equipo o le cambia la cantidad. Falso si ese nombre ya lo usa otro o el equipo no existe. */
+  guardarEquipo(gimnasioId: string, e: { id: string; nombre: string; cantidad: number; nuevo: boolean }): Promise<boolean>;
+  /** Falso si el ejercicio o el equipo no son de este gimnasio. */
+  equipoDeEjercicio(gimnasioId: string, ejercicioId: string, equipoId: string | null): Promise<boolean>;
 
   rutinaDelCoach(gimnasioId: string, rutinaId: string): Promise<{ id: string; coachId: string } | null>;
   guardarRutina(gimnasioId: string, coachId: string, id: string, r: Rutina, ids: () => string): Promise<void>;
@@ -159,6 +163,34 @@ export class FusionarEjercicio {
     }
     await this.d.repositorio.fusionar(actor.gimnasioId, origenId, destinoId);
     await registrar(this.d, actor, "biblioteca.ejercicio_fusionado", "ejercicio", origenId, { fusionadoEn: destinoId, nombre: origen.nombre });
+  }
+}
+
+/** Cuánto hay de un equipo que no alcanza para todos. Con eso el cronómetro arma las estaciones. */
+export class GuardarEquipo {
+  constructor(private readonly d: DependenciasBiblioteca) {}
+
+  async ejecutar(actor: Actor, s: { id: string | null; nombre: string; cantidad: number }) {
+    await exigir(this.d, actor, PERMISO_FORMALIZAR);
+    const nombre = s.nombre.trim();
+    if (nombre.length < 2 || nombre.length > 40) throw new ErrorDeDominio("equipo_nombre", "Escribe el nombre del equipo (2 a 40 letras).");
+    if (!Number.isInteger(s.cantidad) || s.cantidad < 1 || s.cantidad > 50) throw new ErrorDeDominio("equipo_cantidad", "La cantidad va de 1 a 50.");
+    const id = s.id ?? this.d.ids.nuevo();
+    if (!(await this.d.repositorio.guardarEquipo(actor.gimnasioId, { id, nombre, cantidad: s.cantidad, nuevo: !s.id })))
+      throw new ErrorDeDominio("equipo_repetido", "Ya hay un equipo con ese nombre.");
+    await registrar(this.d, actor, "biblioteca.equipo", "equipo", id, { nombre, cantidad: s.cantidad });
+  }
+}
+
+/** Dice qué equipo limitado usa un ejercicio, o ninguno. */
+export class AsignarEquipo {
+  constructor(private readonly d: DependenciasBiblioteca) {}
+
+  async ejecutar(actor: Actor, ejercicioId: string, equipoId: string | null) {
+    await exigir(this.d, actor, PERMISO_FORMALIZAR);
+    if (!(await this.d.repositorio.equipoDeEjercicio(actor.gimnasioId, ejercicioId, equipoId)))
+      throw new ErrorDeDominio("equipo_no_encontrado", "No existe ese ejercicio o ese equipo.");
+    await registrar(this.d, actor, "biblioteca.equipo_de_ejercicio", "ejercicio", ejercicioId, { equipoId });
   }
 }
 
